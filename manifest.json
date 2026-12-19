@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Meu PC Virtual",
   "short_name": "PC Virtual",
-  "description": "Um computador virtual com papel de parede animado, apps e mobilador.",
+  "description": "Um computador virtual com papel de parede animado e apps.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
