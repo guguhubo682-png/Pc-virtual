@@ -359,11 +359,11 @@ P.game='<path d="M7.5 7.5h9a5.5 5.5 0 0 1 5.4 4.6l.6 4a2.6 2.6 0 0 1-4.5 2.1L15.
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#2459e8"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5679"/><stop offset="1" stop-color="#262c42"/></linearGradient><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3dcf2"/><stop offset="1" stop-color="#8d99bb"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe3f6"/></linearGradient></defs></svg>');
 function I(n){return '<svg class="i" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">'+P[n]+'</svg>'}
 $$("[data-i]").forEach(function(e){e.innerHTML=I(e.dataset.i)});
-function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m",ui:1.1,uiv:0,rgb:false,fit:"cover",fitv:0}}
+function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m",ui:1.1,uiv:0,rgb:false,fit:"fill",fitv:0}}
 var AUTO=null,CFG=DEF();try{var sv=JSON.parse(localStorage.getItem("pcv")||"{}");for(var kk in sv)CFG[kk]=sv[kk]}catch(e){}
 if(CFG.uiv!==2){CFG.ui=1.1;CFG.uiv=2}
 if(CFG.perfv!==1){CFG.blur=false;CFG.perfv=1}
-if(CFG.fitv!==2){CFG.fit="cover";CFG.fitv=2}
+if(CFG.fitv!==4){CFG.fit="fill";CFG.fitv=4}
 var mode=CFG.mode==="custom"?"bloom":CFG.mode,speed=CFG.speed,showFps=CFG.fps,eco=false,dirty=true,z=10,wins={},wimg=null,wvid=null,curFps=0,syncCfg=function(){};
 function save(){try{CFG.mode=(mode==="custom"&&wvid&&!CFG.wpf)?"bloom":mode;CFG.speed=speed;CFG.fps=showFps;localStorage.setItem("pcv",JSON.stringify(CFG))}catch(e){}}
 var VP=document.querySelector('meta[name="viewport"]');
@@ -1059,6 +1059,12 @@ function tick(){var d=new Date();$("#tm").textContent=d.toLocaleTimeString("pt-B
  $("#lk").textContent=$("#tm").textContent;$$(".pt").forEach(function(e){e.textContent=$("#tm").textContent});$("#ld").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}
 if(ACC&&ACC.u)CFG.name=ACC.u;
 vp=vinit();vp.then(deskIcons);
+/* tela cheia + deitado no primeiro toque (o navegador só permite depois de um toque) */
+(function(){function lockL(){try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){})}catch(e){}}
+function go(){try{if(document.fullscreenElement||document.webkitFullscreenElement){lockL();return}
+var r=document.documentElement,f=r.requestFullscreen||r.webkitRequestFullscreen;if(!f){lockL();return}
+var p=f.call(r,{navigationUI:"hide"});if(p&&p.then)p.then(lockL,function(){});else lockL()}catch(e){}}
+["pointerup","touchend","click","keydown"].forEach(function(ev){addEventListener(ev,go,true)})})();
 try{if(!localStorage.getItem("pcvseedp5")){var L5=lsg("pcvlinks");if(!L5.some(function(x){return x[1]==="com.mobentertainment.PoppyPlaytimeChapter5"}))L5.push(["Poppy Playtime 5","com.mobentertainment.PoppyPlaytimeChapter5","#b91c1c",null,"L"]);lss("pcvlinks",L5);localStorage.setItem("pcvseedp5","1")}}catch(e){}
 phoneIcons();
 if(!ACC){var su=$("#setup");su.classList.add("on");if(CFG.name&&CFG.name!=="Usuário")su.querySelector("[name=u]").value=CFG.name;setTimeout(function(){su.querySelector("[name=u]").focus()},150)}
