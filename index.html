@@ -264,6 +264,8 @@ body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
 .kb .sw{width:30px;height:30px;border-radius:8px;border:2px solid rgba(255,255,255,.4)}
 .kb .dev{font-size:12px;line-height:1.5;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.07);word-break:break-word}
 .kb .row2{display:flex;gap:8px;flex-wrap:wrap}
+.kb .kbc{contain:paint}
+body.rgb.kbopen{animation-play-state:paused}
 </style>
 </head>
 <body>
@@ -653,7 +655,7 @@ var APPS={
   b.style.cssText="padding:0;overflow:auto";
   var FX=["LightOff","Static","Breath","Spin","ColorLoop","Stream","Bloom"],S={fx:1,h:275,s:1,v:1,sp:50};
   try{var sv=JSON.parse(localStorage.getItem("pcvkbd")||"{}");for(var q in sv)S[q]=sv[q]}catch(e){}
-  function sav(){try{localStorage.setItem("pcvkbd",JSON.stringify(S))}catch(e){}}
+  function sav(){clearTimeout(sav.t);sav.t=setTimeout(function(){try{localStorage.setItem("pcvkbd",JSON.stringify(S))}catch(e){}},300)}
   b.innerHTML='<div class="kb"><canvas class="kbc"></canvas><div class="sec">Efeitos</div><div class="fx"></div><div class="sec">Cor</div><div class="pn"><div class="wh"><canvas width="336" height="336" aria-label="Roda de cores"></canvas><i></i></div><div class="sl"><label>Brilho<input type="range" data-k="v" min="0" max="100"></label><label>Velocidade<input type="range" data-k="sp" min="5" max="100"></label><div class="hexrow"><input class="hx" maxlength="7" aria-label="Cor em hexadecimal" autocapitalize="off" spellcheck="false"><span class="sw"></span></div></div></div><div class="dev"></div><div class="row2"><button type="button" class="btn pri" data-k="con">Conectar teclado (USB)</button><button type="button" class="btn" data-k="cp">Copiar dados</button></div></div>';
   var cv=b.querySelector(".kbc"),c2=cv.getContext("2d"),fxb=b.querySelector(".fx"),wc=b.querySelector(".wh canvas"),dot=b.querySelector(".wh i"),hx=b.querySelector(".hx"),sw=b.querySelector(".sw"),dev=b.querySelector(".dev"),info="";
   function hsv(h,s,v){h=((h%360)+360)%360;var c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c,r=0,g=0,bl=0;
@@ -662,11 +664,9 @@ var APPS={
   function toHex(c){return"#"+c.map(function(x){return("0"+x.toString(16)).slice(-2)}).join("")}
   function fromHex(t){var m=/^#?([0-9a-f]{6})$/i.exec(t.trim());if(!m)return null;var n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,bl=n&255,mx=Math.max(r,g,bl),mn=Math.min(r,g,bl),d=mx-mn,h=0;
    if(d){if(mx===r)h=60*(((g-bl)/d)%6);else if(mx===g)h=60*((bl-r)/d+2);else h=60*((r-g)/d+4)}if(h<0)h+=360;return{h:h,s:mx?d/mx:0,v:mx/255}}
-  (function(){var sz=wc.width,c=wc.getContext("2d"),im=c.createImageData(sz,sz),r=sz/2;
-   for(var y=0;y<sz;y++)for(var x=0;x<sz;x++){var dx=x+.5-r,dy=y+.5-r,d=Math.sqrt(dx*dx+dy*dy),i=(y*sz+x)*4;if(d>r)continue;var k=hsv(Math.atan2(dy,dx)*57.2958,d/r,1);im.data[i]=k[0];im.data[i+1]=k[1];im.data[i+2]=k[2];im.data[i+3]=255}
-   c.putImageData(im,0,0)})();
+  wc.width=wc.height=1;wc.style.background="radial-gradient(circle closest-side,#fff,rgba(255,255,255,0)),conic-gradient(from 90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)";
   FX.forEach(function(n,i){var x=document.createElement("button");x.type="button";x.textContent=i+" "+n;x.onclick=function(){S.fx=i;upd();sav()};fxb.appendChild(x)});
-  function upd(){var c=hsv(S.h,S.s,S.v);hx.value=toHex(c);sw.style.background=toHex(c);
+  function upd(){needDraw=true;var c=hsv(S.h,S.s,S.v);hx.value=toHex(c);sw.style.background=toHex(c);
    dot.style.left=(50+50*S.s*Math.cos(S.h/57.2958))+"%";dot.style.top=(50+50*S.s*Math.sin(S.h/57.2958))+"%";
    b.querySelector('[data-k="v"]').value=Math.round(S.v*100);b.querySelector('[data-k="sp"]').value=S.sp;
    [].forEach.call(fxb.children,function(x,i){x.className=i===S.fx?"on":""})}
@@ -681,7 +681,7 @@ var APPS={
   function flash(n){var t=performance.now();K.forEach(function(k){if(k.l===n)k.f=t})}
   function kd(e){if(!w.isConnected||w.classList.contains("hide"))return;var n=MAP.hasOwnProperty(e.key)?MAP[e.key]:(e.key.length===1?e.key.toUpperCase():null);if(n!==null)flash(n)}
   document.addEventListener("keydown",kd);
-  var U=20,PAD=.3,last=0;
+  var U=20,PAD=.3,last=0,gap=2,lw=0,needDraw=true,tmr=0,ld=false;
   cv.onpointerdown=function(e){var r=cv.getBoundingClientRect(),px=(e.clientX-r.left)/U-PAD,py=(e.clientY-r.top)/U-PAD,t=performance.now();K.forEach(function(k){if(px>=k.x&&px<k.x+k.w&&py>=k.y&&py<k.y+1)k.f=t})};
   function col(k,t){var v=S.v,sp=S.sp/50,dx=k.cx-7.5,dy=k.cy-2.5,f;
    switch(S.fx){case 0:return[0,0,0];
@@ -691,18 +691,27 @@ var APPS={
     case 4:return hsv(t*sp*45,1,v);
     case 5:return hsv(k.cx*24-t*sp*90,1,v);
     default:f=.5+.5*Math.sin(Math.sqrt(dx*dx+dy*dy)*1.3-t*sp*3.2);return hsv(S.h,S.s,v*(.08+.92*f))}}
-  function rr(c,x,y,ww,hh,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,r);c.arcTo(x,y+hh,x,y,r);c.arcTo(x,y,x+ww,y,r);c.closePath()}
-  function frame(now){if(!b.isConnected){document.removeEventListener("keydown",kd);return}requestAnimationFrame(frame);if(now-last<33)return;last=now;
-   var cw=cv.clientWidth||320,dp=Math.min(window.devicePixelRatio||1,2);
-   if(cv.dataset.w!=cw){U=cw/(15+PAD*2);cv.width=Math.round(cw*dp);cv.height=Math.round((5+PAD*2)*U*dp);cv.style.height=((5+PAD*2)*U)+"px";cv.dataset.w=cw}
-   var t=now/1000,gap=Math.max(1.5,U*.09);c2.setTransform(dp,0,0,dp,0,0);c2.fillStyle="#0b0e18";c2.fillRect(0,0,cv.width/dp,cv.height/dp);
-   c2.textAlign="center";c2.textBaseline="middle";c2.font="600 "+(U*.3)+"px system-ui,sans-serif";
-   K.forEach(function(k){var c=col(k,t),p=k.f?Math.max(0,1-(now-k.f)/450):0,off=S.fx===0&&p===0;
+  function rr(c,x,y,ww,hh,r){c.beginPath();if(c.roundRect){c.roundRect(x,y,ww,hh,r);return}c.moveTo(x+r,y);c.arcTo(x+ww,y,x+ww,y+hh,r);c.arcTo(x+ww,y+hh,x,y+hh,r);c.arcTo(x,y+hh,x,y,r);c.arcTo(x,y,x+ww,y,r);c.closePath()}
+  function draw(now){
+   var cw=cv.clientWidth||320,dp=Math.min(window.devicePixelRatio||1,1.5);
+   if(lw!==cw){lw=cw;U=cw/(15+PAD*2);cv.width=Math.round(cw*dp);cv.height=Math.round((5+PAD*2)*U*dp);cv.style.height=((5+PAD*2)*U)+"px";gap=Math.max(1.5,U*.09);c2.font="600 "+(U*.3)+"px system-ui,sans-serif";c2.textAlign="center";c2.textBaseline="middle"}
+   var t=now/1000;c2.setTransform(dp,0,0,dp,0,0);c2.fillStyle="#0b0e18";c2.fillRect(0,0,cw,(5+PAD*2)*U);
+   for(var i=0;i<K.length;i++){var k=K[i],c=col(k,t),p=k.f?Math.max(0,1-(now-k.f)/450):0,off=S.fx===0&&p===0;
     if(p>0)c=[c[0]+(255-c[0])*p,c[1]+(255-c[1])*p,c[2]+(255-c[2])*p];
-    var x=(PAD+k.x)*U+gap/2,y=(PAD+k.y)*U+gap/2,ww=k.w*U-gap,hh=U-gap,rgb="rgb("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+")";
-    if(!off){c2.fillStyle="rgba("+(c[0]|0)+","+(c[1]|0)+","+(c[2]|0)+",.22)";rr(c2,x-gap,y-gap,ww+gap*2,hh+gap*2,U*.22);c2.fill()}
-    c2.fillStyle=off?"#1b2032":rgb;rr(c2,x,y,ww,hh,U*.16);c2.fill();
-    c2.fillStyle=off?"#59627f":(c[0]*.299+c[1]*.587+c[2]*.114>150?"#0a0d16":"#fff");c2.fillText(k.l,x+ww/2,y+hh/2+.5)})}
+    var x=(PAD+k.x)*U+gap/2,y=(PAD+k.y)*U+gap/2,ww=k.w*U-gap,hh=U-gap,r=c[0]|0,g=c[1]|0,bl=c[2]|0;
+    if(!off){c2.fillStyle="rgba("+r+","+g+","+bl+",.22)";c2.fillRect(x-gap,y-gap,ww+gap*2,hh+gap*2)}
+    c2.fillStyle=off?"#1b2032":"rgb("+r+","+g+","+bl+")";rr(c2,x,y,ww,hh,U*.16);c2.fill();
+    if(k.l){c2.fillStyle=off?"#59627f":(c[0]*.299+c[1]*.587+c[2]*.114>150?"#0a0d16":"#fff");c2.fillText(k.l,x+ww/2,y+hh/2+.5)}}}
+  function anyFlash(now){for(var i=0;i<K.length;i++)if(K[i].f&&now-K[i].f<470)return true;return false}
+  function load(on){if(on===ld)return;ld=on;eco=on;document.body.classList.toggle("kbopen",on)}
+  function tick(now){
+   if(!b.isConnected){document.removeEventListener("keydown",kd);load(false);return}
+   if(document.hidden||w.classList.contains("hide")){load(false);clearTimeout(tmr);tmr=setTimeout(function(){requestAnimationFrame(tick)},300);return}
+   load(true);requestAnimationFrame(tick);
+   if(cv.clientWidth!==lw)needDraw=true;
+   if(now-last<33)return;
+   if(S.fx<2&&!needDraw&&!anyFlash(now))return;
+   last=now;needDraw=false;draw(now)}
   var NOTE="Modo simulação: as luzes aparecem só aqui na tela. Para mudar as luzes do teclado de verdade, o programa precisa falar o idioma da marca dele. Conecte o teclado e toque em Copiar dados para me mandar o modelo.";
   dev.textContent=NOTE;
   function showDev(kind,name,vid,pid,extra){var h4=function(n){return"0x"+("0000"+n.toString(16)).slice(-4)};
@@ -714,7 +723,7 @@ var APPS={
    else if(navigator.usb)navigator.usb.requestDevice({filters:[]}).then(function(d){showDev("WebUSB",d.productName,d.vendorId,d.productId,d.manufacturerName||"")}).catch(fail);
    else toast("Este navegador não deixa o site falar com o teclado por USB. Use o Chrome.")};
   b.querySelector('[data-k="cp"]').onclick=function(){if(!info){toast("Conecte o teclado primeiro.");return}try{navigator.clipboard.writeText(info).then(function(){toast("Copiado.")},function(){toast(info)})}catch(e){toast(info)}};
-  upd();requestAnimationFrame(frame)}},
+  upd();requestAnimationFrame(tick)}},
  cfg:{ico:I("gear"),nome:"Configurações",x:90,y:16,build:function(b){
   b.innerHTML='<div class="sec">Tela</div><div class="row"><span>Tamanho da tela <b id="uil"></b></span><input id="uis" type="range" min="0.7" max="2" step="0.05" aria-label="Tamanho da tela"></div><div class="row"><span>Modo RGB</span><input id="rgbT" type="checkbox" aria-label="Modo RGB"></div><div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
   '<label class="btn" style="display:block;text-align:center"><input id="wpf" class="vh" type="file" accept="image/*,video/*">Usar foto ou vídeo do celular</label>'+
@@ -838,9 +847,11 @@ var PA=[["Chrome","com.android.chrome","#4285f4"],["YouTube","com.google.android
  ["WhatsApp","com.whatsapp","#25d366"],["Instagram","com.instagram.android","#d6249f"],["TikTok","com.zhiliaoapp.musically","#111111"],["Facebook","com.facebook.katana","#1877f2"],["Telegram","org.telegram.messenger","#2aabee"],["Discord","com.discord","#5865f2"],["Spotify","com.spotify.music","#1db954"],["Netflix","com.netflix.mediaclient","#e50914"],
  ["Free Fire","com.dts.freefireth","#f59e0b"],["Free Fire MAX","com.dts.freefiremax","#f97316"],["Roblox","com.roblox.client","#2563eb"],["Minecraft","com.mojang.minecraftpe","#4d8f2f"],
  ["Galeria","com.sec.android.gallery3d","#d6247f"],["Câmera","com.sec.android.app.camera","#e11d48"],["Config.","com.android.settings","#3b5b8c"],["Telefone","com.samsung.android.dialer","#16a34a"],["Mensagens","com.samsung.android.messaging","#2563eb"],["Contatos","com.samsung.android.contacts","#f97316"],["Calendário","com.samsung.android.calendar","#0891b2"],["Calculadora","com.sec.android.app.popupcalculator","#475569"],["Arquivos","com.sec.android.app.myfiles","#f59e0b"],["Relógio","com.sec.android.app.clockpackage","#334155"]];
+var PX=("Tradutor|com.google.android.apps.translate|#4285f4;Keep|com.google.android.keep|#e0a800;Agenda Google|com.google.android.calendar|#4285f4;Relógio Google|com.google.android.deskclock|#1a73e8;Calculadora Google|com.google.android.calculator|#1a73e8;Gemini|com.google.android.apps.bard|#6d5ae6;YouTube Music|com.google.android.apps.youtube.music|#e62117;Docs|com.google.android.apps.docs.editors.docs|#4285f4;Planilhas|com.google.android.apps.docs.editors.sheets|#0f9d58;Apresentações|com.google.android.apps.docs.editors.slides|#e0a800;Google Home|com.google.android.apps.chromecast.app|#34a853;Arquivos Google|com.google.android.apps.nbu.files|#1a73e8;Mensagens Google|com.google.android.apps.messaging|#1a73e8;Telefone Google|com.google.android.dialer|#1a73e8;Contatos Google|com.google.android.contacts|#1a73e8;Câmera Google|com.google.android.GoogleCamera|#5f6368;Classroom|com.google.android.apps.classroom|#0f9d58;Lens|com.google.ar.lens|#4285f4;Play Games|com.google.android.play.games|#01875f;Carteira Google|com.google.android.apps.walletnfcrel|#4285f4;Autenticador|com.google.android.apps.authenticator2|#1a73e8;Bem-estar digital|com.google.android.apps.wellbeing|#34a853;WhatsApp Business|com.whatsapp.w4b|#128c7e;Messenger|com.facebook.orca|#0084ff;Facebook Lite|com.facebook.lite|#1877f2;Threads|com.instagram.barcelona|#111111;X|com.twitter.android|#111111;Snapchat|com.snapchat.android|#e6a800;Pinterest|com.pinterest|#e60023;Reddit|com.reddit.frontpage|#ff4500;LinkedIn|com.linkedin.android|#0a66c2;Kwai|com.kwai.video|#ff6a00;Signal|org.thoughtcrime.securesms|#3a76f0;Skype|com.skype.raider|#00aff0;Zoom|us.zoom.videomeetings|#2d8cff;Teams|com.microsoft.teams|#5b5fc7;Twitch|tv.twitch.android.app|#9146ff;Prime Video|com.amazon.avod.thirdpartyclient|#00a8e1;Disney+|com.disney.disneyplus|#113ccf;Globoplay|com.globo.globotv|#e5322d;Deezer|deezer.android.app|#a238ff;SoundCloud|com.soundcloud.android|#ff5500;VLC|org.videolan.vlc|#ff8800;Crunchyroll|com.crunchyroll.crunchyroid|#f47521;Shazam|com.shazam.android|#0f88ff;CapCut|com.lemon.lvoverseas|#111111;InShot|com.camerasideas.instashot|#ee1c4d;MX Player|com.mxtech.videoplayer.ad|#1d9bf0;Mercado Livre|com.mercadolibre|#d9a400;Mercado Pago|com.mercadopago.wallet|#009ee3;Shopee|com.shopee.br|#ee4d2d;Amazon|com.amazon.mShop.android.shopping|#ff9900;AliExpress|com.alibaba.aliexpresshd|#e62e04;Shein|com.zzkko|#111111;Temu|com.einnovation.temu|#fb7701;iFood|br.com.brainweb.ifood|#ea1d2c;Uber|com.ubercab|#111111;99|com.taxis99|#f5a300;Nubank|com.nu.production|#820ad1;Banco do Brasil|br.com.bb.android|#0b3c9d;Caixa|br.com.gabba.Caixa|#005ca9;Itaú|com.itau|#ec7000;Bradesco|com.bradesco|#cc092f;Santander|com.santander.app|#ec0000;Inter|br.com.intermedium|#ff7a00;PicPay|com.picpay|#11c76f;Magalu|com.luizalabs.mlapp|#0086ff;Waze|com.waze|#1aa7d6;Moovit|com.tranzmate|#f26b21;Samsung Internet|com.sec.android.app.sbrowser|#7b4dff;Firefox|org.mozilla.firefox|#ff7139;Opera|com.opera.browser|#ff1b2d;Brave|com.brave.browser|#fb542b;Edge|com.microsoft.emmx|#0f7dc2;DuckDuckGo|com.duckduckgo.mobile.android|#de5833;Outlook|com.microsoft.office.outlook|#0a64ad;Word|com.microsoft.office.word|#2b579a;Excel|com.microsoft.office.excel|#217346;PowerPoint|com.microsoft.office.powerpoint|#d24726;OneDrive|com.microsoft.skydrive|#0a64ad;Dropbox|com.dropbox.android|#0061ff;Notion|notion.id|#111111;Canva|com.canva.editor|#00a6ad;Duolingo|com.duolingo|#58a700;Bitwarden|com.x8bit.bitwarden|#175ddc;ChatGPT|com.openai.chatgpt|#10a37f;Claude|com.anthropic.claude|#d97757;Copilot|com.microsoft.copilot|#2b6cb0;Truecaller|com.truecaller|#0087ff;Speedtest|org.zwanoo.android.speedtest|#141526;ZArchiver|ru.zdevs.zarchiver|#2e7d32;Termux|com.termux|#111111;Gravador Samsung|com.sec.android.app.voicenote|#e11d48;Samsung Notes|com.samsung.android.app.notes|#f59e0b;Samsung Health|com.sec.android.app.shealth|#16a34a;Galaxy Store|com.sec.android.app.samsungapps|#1d4ed8;Samsung Wallet|com.samsung.android.spay|#2563eb;Smart Switch|com.sec.android.easyMover|#0ea5e9;Samsung Members|com.samsung.android.voc|#2563eb;Xbox|com.microsoft.xboxone.smartglass|#107c10;Steam|com.valvesoftware.android.steam.community|#1b2838;Brawl Stars|com.supercell.brawlstars|#d99100|g;Clash Royale|com.supercell.clashroyale|#2563eb|g;Clash of Clans|com.supercell.clashofclans|#d97706|g;Hay Day|com.supercell.hayday|#65a30d|g;PUBG Mobile|com.tencent.ig|#a16207|g;Call of Duty Mobile|com.activision.callofduty.shooter|#374151|g;Among Us|com.innersloth.spacemafia|#c51111|g;Genshin Impact|com.miHoYo.GenshinImpact|#0ea5e9|g;Honkai Star Rail|com.HoYoverse.hkrpgoversea|#6366f1|g;Mobile Legends|com.mobile.legends|#1d4ed8|g;Subway Surfers|com.kiloo.subwaysurf|#f59e0b|g;Candy Crush|com.king.candycrushsaga|#ec4899|g;Pou|me.pou.app|#a16207|g;Stumble Guys|com.kitkagames.fallbuddies|#f97316|g;eFootball|jp.konami.pesam|#1e3a8a|g;EA FC Mobile|com.ea.gp.fifamobile|#0f172a|g;Pokémon GO|com.nianticlabs.pokemongo|#ef4444|g;Wild Rift|com.riotgames.league.wildrift|#0ea5e9|g;Dream League Soccer|com.firsttouchgames.dls7|#16a34a|g;Block Blast|com.block.juggle|#7c3aed|g;8 Ball Pool|com.miniclip.eightballpool|#0f766e|g;Ludo King|com.ludo.king|#dc2626|g;Hill Climb Racing|com.fingersoft.hillclimb|#ea580c|g;Geometry Dash|com.robtopx.geometryjump|#ca8a04|g;Terraria|com.reLogic.terraria|#15803d|g;Stardew Valley|com.chucklefish.stardewvalley|#65a30d|g;Bloons TD 6|com.ninjakiwi.bloonstd6|#dc2626|g;Standoff 2|com.axlebolt.standoff2|#f97316|g;Blood Strike|com.netease.newspike|#b91c1c|g;Honor of Kings|com.levelinfinite.sgameGlobal|#7c3aed|g;Dragon Ball Legends|com.bandainamcoent.dblegends_ww|#f59e0b|g;Asphalt 9|com.gameloft.android.ANMP.GloftA9HM|#0284c7|g;Plants vs Zombies 2|com.ea.game.pvz2_row|#16a34a|g").split(";").map(function(t){var q=t.split("|"),a=[q[0],q[1],q[2]];if(q[3]!=="g"){a[3]=null;a[4]="L"}return a});
 function lsg(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return[]}}
 function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-function allPA(){return PA.concat(lsg("pcvcustom"))}
+function allPA(){var seen={},out=[];PA.concat(PX,lsg("pcvcustom")).forEach(function(a){if(!seen[a[1]]){seen[a[1]]=1;out.push(a)}});return out}
+function homePA(q){if(q)return allPA();var seen={},out=[];PA.concat(lsg("pcvlinks"),lsg("pcvcustom")).forEach(function(a){if(!seen[a[1]]){seen[a[1]]=1;out.push(a)}});return out}
 var ICO={};try{ICO=JSON.parse(localStorage.getItem("pcvicons")||"{}")||{}}catch(e){}
 var TT='M26 11v19.5a6 6 0 1 1-6-6M26 11c.6 4.6 3.6 7.6 9 8';
 var LG={
@@ -880,6 +891,7 @@ function lgSvg(bg,g,df){return '<svg viewBox="0 0 48 48" width="1.15em" height="
 function badge(a){var u=ICO[a[1]]||a[3];
  if(u&&/^data:image\//.test(u))return '<img alt="" src="'+esc(u)+'" style="display:inline-block;vertical-align:middle;width:1.15em;height:1.15em;border-radius:.28em;object-fit:cover">';
  var l=LG[a[1]];if(l)return lgSvg(l[0],l[1],l[2]);
+ if(a[4]==="L"){var ch=(String(a[0]).match(/[A-Za-z0-9À-ÿ]/)||["?"])[0].toUpperCase();return lgSvg(a[2]||"#6b7280",'<text x="24" y="33.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="26" fill="#fff">'+esc(ch)+'</text>')}
  var c=a[2]||"#6b7280";
  return lgSvg(c,'<path d="M14 15h20a10 10 0 0 1 9.8 8.2l1.3 8a5 5 0 0 1-8.7 4L32 31H16l-4.4 4.2a5 5 0 0 1-8.7-4l1.3-8A10 10 0 0 1 14 15z" fill="#fff"/><path d="M14.5 21v7M11 24.5h7" stroke="'+c+'" stroke-width="2.6" stroke-linecap="round"/><circle cx="32" cy="22.5" r="2" fill="'+c+'"/><circle cx="36" cy="27" r="2" fill="'+c+'"/>')}
 function gico(n){return n&&n.ic?'<img alt="" src="'+esc(n.ic)+'" style="display:inline-block;vertical-align:middle;width:1.15em;height:1.15em;border-radius:.28em;object-fit:cover">':I("game")}
@@ -895,13 +907,15 @@ function pickIcon(cb){var i=document.createElement("input");i.type="file";i.acce
 function saveIco(){try{localStorage.setItem("pcvicons",JSON.stringify(ICO))}catch(e){toast("Sem espaço para guardar o ícone.")}}
 function setLinkIcon(pkg,u){ICO[pkg]=u;saveIco();phoneIcons();phoneApps("")}
 function customApp(){var d=$("#dlg"),c=d.firstChild,ic=null;
- c.innerHTML='<h3>Outro app ou jogo do celular</h3><p>O app precisa estar instalado. O nome do pacote aparece no link da Play Store, depois de id=. Se estiver errado, o app não abre.</p><label>Nome<input data-k="n" maxlength="24" autocomplete="off"></label><label>Nome do pacote (ex.: com.dts.freefireth)<input data-k="p" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div style="display:flex;align-items:center;gap:12px;margin:10px 0 2px"><span data-k="pv" style="font-size:44px;line-height:0"></span><button type="button" class="btn" data-k="i">Escolher ícone da galeria</button></div><div class="err"></div><div class="btns"><button type="button" class="btn" data-k="c">Cancelar</button><button type="button" class="btn pri" data-k="ok">Adicionar</button></div>';
+ c.innerHTML='<h3>Outro app ou jogo do celular</h3><p>O app precisa estar instalado. Abra o app na Play Store, copie o link e cole abaixo: o nome do pacote eu pego sozinho.</p><label>Nome<input data-k="n" maxlength="24" autocomplete="off"></label><label>Link da Play Store ou nome do pacote (ex.: com.dts.freefireth)<input data-k="p" maxlength="300" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div style="display:flex;align-items:center;gap:12px;margin:10px 0 2px"><span data-k="pv" style="font-size:44px;line-height:0"></span><button type="button" class="btn" data-k="i">Escolher ícone da galeria</button></div><div class="err"></div><div class="btns"><button type="button" class="btn" data-k="c">Cancelar</button><button type="button" class="btn pri" data-k="ok">Adicionar</button></div>';
  var n=c.querySelector('[data-k="n"]'),p=c.querySelector('[data-k="p"]'),pv=c.querySelector('[data-k="pv"]'),er=c.querySelector(".err");
  function prev(){pv.innerHTML=badge([n.value.trim()||"App",p.value.trim(),"#6b7280",ic])}
- prev();n.oninput=p.oninput=prev;
+ function fixPk(full){var v=p.value.trim(),m=/[?&]id=([a-zA-Z][a-zA-Z0-9_.]*)/.exec(v);if(m){p.value=v=m[1]}
+  if((m||full)&&!n.value.trim()&&/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(v)){var w2=v.split(".").pop();n.value=w2.charAt(0).toUpperCase()+w2.slice(1)}prev()}
+ prev();n.oninput=prev;p.oninput=function(){fixPk(false)};p.onchange=function(){fixPk(true)};
  c.querySelector('[data-k="i"]').onclick=function(){pickIcon(function(u){ic=u;prev()})};
  c.querySelector('[data-k="c"]').onclick=function(){d.classList.remove("on")};
- c.querySelector('[data-k="ok"]').onclick=function(){var nm=n.value.trim(),pk=p.value.trim();
+ c.querySelector('[data-k="ok"]').onclick=function(){fixPk(true);var nm=n.value.trim(),pk=p.value.trim();
   if(!nm){er.textContent="Digite o nome.";return}
   if(!/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(pk)){er.textContent="Pacote inválido. Exemplo: com.roblox.client";return}
   var a=[nm,pk,"#6b7280"],C=lsg("pcvcustom").filter(function(x){return x[1]!==pk});C.push(a);lss("pcvcustom",C);
@@ -921,7 +935,7 @@ addEventListener("hashchange",noApp);noApp();
 function hold(b,ms,fn,tap){var lt,did=false;b.addEventListener("pointerdown",function(){did=false;clearTimeout(lt);lt=setTimeout(function(){did=true;fn()},ms)});["pointerup","pointercancel","pointermove"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(lt)})});return function(){if(did){did=false;return false}return true}}
 function addLink(a){var L=lsg("pcvlinks");if(!L.some(function(x){return x[1]===a[1]}))L.push(a);lss("pcvlinks",L);phoneIcons();toast(a[0]+" na área de trabalho.")}
 function phoneApps(q){var g=$("#pa");if(!g)return;g.innerHTML="";q=(q||"").toLowerCase();
- allPA().forEach(function(a){if(a[0].toLowerCase().indexOf(q)<0)return;var b=document.createElement("button");b.innerHTML='<span class="e">'+badge(a)+'</span>'+esc(a[0]);
+ homePA(q).forEach(function(a){if(q&&(a[0]+" "+a[1]).toLowerCase().indexOf(q)<0)return;var b=document.createElement("button");b.innerHTML='<span class="e">'+badge(a)+'</span>'+esc(a[0]);
   var ok=hold(b,650,function(){dlg({title:a[0],text:"Colocar na área de trabalho?",ok:"Adicionar"}).then(function(v){if(v)addLink(a)})});b.onclick=function(){if(ok()){closePops();launchPA(a[0],a[1])}};g.appendChild(b)});
  if(!q){var m=document.createElement("button");m.innerHTML='<span class="e">＋</span>Adicionar';m.onclick=function(){closePops();appPicker()};g.appendChild(m)}}
 function phoneIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".icon[data-pa]"),function(x){x.remove()});
@@ -929,11 +943,14 @@ function phoneIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll("
   var ok=hold(b,700,function(){choice(a[0],"O que fazer com este atalho?",[["i","Trocar ícone"],["r","Tirar da área de trabalho"]]).then(function(k){if(k==="r"){lss("pcvlinks",lsg("pcvlinks").filter(function(x){return x[1]!==a[1]}));phoneIcons()}else if(k==="i")pickIcon(function(u){setLinkIcon(a[1],u)})})});
   function go(){if(ok())launchPA(a[0],a[1])}
   b.onclick=function(){$$(".icon").forEach(function(i){i.classList.remove("sel")});b.classList.add("sel")};b.ondblclick=go;b.onkeydown=function(e){if(e.key==="Enter")go()};b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")go()});box.appendChild(b)})}
-function appPicker(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Aplicativos do celular</h3><p>Toque nos apps que você quer na área de trabalho. Eles abrem os apps reais do celular.</p><div class="pk" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:46vh;overflow:auto"></div><div class="btns"><button type="button" class="btn" data-k="o">Outro app</button><button type="button" class="btn pri" data-k="ok">Pronto</button></div>';
- var pk=c.querySelector(".pk");d.classList.add("on");
- allPA().forEach(function(a){var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:12px;font-size:12px";b.innerHTML='<span style="font-size:26px">'+badge(a)+'</span><span>'+esc(a[0])+'</span>';
-  function mark(){b.style.outline=lsg("pcvlinks").some(function(x){return x[1]===a[1]})?"2px solid var(--accent)":"none"}mark();
-  b.onclick=function(){var L=lsg("pcvlinks"),i=-1;L.forEach(function(x,j){if(x[1]===a[1])i=j});if(i<0)L.push(a);else L.splice(i,1);lss("pcvlinks",L);mark();phoneIcons()};pk.appendChild(b)});
+function appPicker(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Aplicativos do celular</h3><p>Toque nos apps que você quer na área de trabalho. O navegador não enxerga os apps instalados no celular, então esta lista é um catálogo. Se o seu não aparecer, toque em <b>Outro app</b> e cole o link dele da Play Store.</p><input data-k="q" type="text" placeholder="Pesquisar app" aria-label="Pesquisar app" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="pk" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:38vh;overflow:auto;margin-top:8px"></div><div class="btns"><button type="button" class="btn" data-k="o">Outro app</button><button type="button" class="btn pri" data-k="ok">Pronto</button></div>';
+ var pk=c.querySelector(".pk"),q=c.querySelector('[data-k="q"]'),tm=0;d.classList.add("on");
+ function render(){var s=q.value.trim().toLowerCase(),have={};lsg("pcvlinks").forEach(function(x){have[x[1]]=1});pk.innerHTML="";
+  allPA().filter(function(a){return !s||(a[0]+" "+a[1]).toLowerCase().indexOf(s)>-1}).sort(function(x,y){return x[0].localeCompare(y[0],"pt")}).forEach(function(a){var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:12px";b.innerHTML='<span style="font-size:26px">'+badge(a)+'</span><span>'+esc(a[0])+'</span>';
+   function mark(){b.style.outline=have[a[1]]?"2px solid var(--accent)":"none"}mark();
+   b.onclick=function(){var L=lsg("pcvlinks"),i=-1;L.forEach(function(x,j){if(x[1]===a[1])i=j});if(i<0){L.push(a);have[a[1]]=1}else{L.splice(i,1);delete have[a[1]]}lss("pcvlinks",L);mark();phoneIcons()};pk.appendChild(b)});
+  if(!pk.firstChild)pk.innerHTML='<div class="muted small" style="grid-column:1/-1;padding:10px">Nada encontrado. Toque em Outro app e cole o link da Play Store.</div>'}
+ q.oninput=function(){clearTimeout(tm);tm=setTimeout(render,120)};render();
  c.querySelector('[data-k="ok"]').onclick=function(){d.classList.remove("on")};
  c.querySelector('[data-k="o"]').onclick=function(){d.classList.remove("on");customApp()}}
 function deskIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".icon[data-n]"),function(x){x.remove()});if(!NODES.desk)return;
