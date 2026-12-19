@@ -245,6 +245,8 @@ body.rgb #task{border-top:2px solid hsl(var(--h) 100% 60%);box-shadow:0 -2px 18p
 body.rgb .win{border-color:hsl(var(--h) 100% 60%);box-shadow:0 0 0 1px hsl(var(--h) 100% 60%),0 0 26px hsl(var(--h) 100% 60%/.6)}
 body.rgb .pop{border-color:hsl(var(--h) 100% 60%)}
 body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
+.icon.sc .ic{position:relative}.icon.sc .ic::after{content:"↗";position:absolute;left:calc(50% - 1.37em);bottom:.05em;width:.95em;height:.95em;display:grid;place-items:center;background:#fff;color:#1b5fd1;font:700 .42em/1 system-ui,sans-serif;border-radius:.14em;box-shadow:0 0 3px #0009}
+#wvid,#wgif{object-fit:contain}.fcover #wvid,.fcover #wgif{object-fit:cover}.ffill #wvid,.ffill #wgif{object-fit:fill}
 </style>
 </head>
 <body>
@@ -258,6 +260,7 @@ body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
 <div class="pop" id="start" role="dialog" aria-label="Menu Iniciar">
   <input id="sq" type="text" placeholder="Pesquisar aplicativos" aria-label="Pesquisar aplicativos" autocomplete="off">
   <h4>Fixados</h4><div class="grid" id="pins"></div>
+  <h4>Aplicativos do celular</h4><div class="grid" id="pa"></div>
   <h4>Recomendados</h4>
   <div class="rec"><button data-f="Documentos"><span data-i="doc"></span> Documentos</button><button data-f="Imagens"><span data-i="img"></span> Imagens</button><button data-f="Downloads"><span data-i="folder"></span> Downloads</button></div>
   <div class="foot"><span><span data-i="user"></span> <span id="un">Usuário</span></span><button id="pb" aria-label="Energia"><span data-i="power"></span></button>
@@ -334,16 +337,17 @@ P.ed=S('<path d="M4 20h4L19 9l-4-4L4 16z"/>');
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#2459e8"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5679"/><stop offset="1" stop-color="#262c42"/></linearGradient><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3dcf2"/><stop offset="1" stop-color="#8d99bb"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe3f6"/></linearGradient></defs></svg>');
 function I(n){return '<svg class="i" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">'+P[n]+'</svg>'}
 $$("[data-i]").forEach(function(e){e.innerHTML=I(e.dataset.i)});
-function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m",ui:1.25,rgb:false}}
+function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m",ui:1.1,uiv:0,rgb:false,fit:"contain"}}
 var AUTO=null,CFG=DEF();try{var sv=JSON.parse(localStorage.getItem("pcv")||"{}");for(var kk in sv)CFG[kk]=sv[kk]}catch(e){}
+if(CFG.uiv!==2){CFG.ui=1.1;CFG.uiv=2}
 var mode=CFG.mode==="custom"?"bloom":CFG.mode,speed=CFG.speed,showFps=CFG.fps,eco=false,dirty=true,z=10,wins={},wimg=null,wvid=null,curFps=0,syncCfg=function(){};
 function save(){try{CFG.mode=(mode==="custom"&&wvid&&!CFG.wpf)?"bloom":mode;CFG.speed=speed;CFG.fps=showFps;localStorage.setItem("pcv",JSON.stringify(CFG))}catch(e){}}
 var VP=document.querySelector('meta[name="viewport"]');
-function setUi(v){v=Math.max(1,Math.min(2,+v||1));CFG.ui=v;var de=document.documentElement;de.style.zoom="";VP.setAttribute("content","width=device-width, initial-scale="+v+", minimum-scale="+v+", maximum-scale="+v+", viewport-fit=cover");
- setTimeout(function(){var sw=screen.width||innerWidth;if(v>1.05&&innerWidth>sw/v*1.15){de.style.zoom=v}dispatchEvent(new Event("resize"))},400)}
+function setUi(v){v=Math.max(.7,Math.min(2,+v||1));CFG.ui=v;CFG.uiv=2;var de=document.documentElement;de.style.zoom="";VP.setAttribute("content","width=device-width, initial-scale="+v+", minimum-scale="+v+", maximum-scale="+v+", viewport-fit=cover");
+ setTimeout(function(){var sw=screen.width||innerWidth;var ex=sw/v;if(v!==1&&Math.abs(innerWidth-ex)>ex*.15){de.style.zoom=v}dispatchEvent(new Event("resize"))},400)}
 setUi(CFG.ui);
-function apply(){var r=document.documentElement;r.style.setProperty("--accent",AUTO&&CFG.vcol?AUTO.a:CFG.accent);r.dataset.theme=CFG.theme;["--glass","--bar","--win"].forEach(function(k){if(AUTO&&CFG.vcol&&CFG.theme!=="light"){var t=AUTO.t,m=k==="--glass"?[.12,.78]:k==="--bar"?[.16,1]:[.1,1];r.style.setProperty(k,"rgba("+Math.round(t[0]*m[0]+14)+","+Math.round(t[1]*m[0]+16)+","+Math.round(t[2]*m[0]+24)+","+m[1]+")")}else r.style.removeProperty(k)});
- document.body.className=(CFG.align==="left"?"tleft ":"")+(CFG.icon==="big"?"ibig ":CFG.icon==="small"?"ismall ":CFG.icon==="xl"?"ixl ":"")+(CFG.wsz==="g"?"wg ":"")+(CFG.rgb?"rgb ":"")+(CFG.blur?"":"noblur");
+function apply(){dirty=true;var r=document.documentElement;r.style.setProperty("--accent",AUTO&&CFG.vcol?AUTO.a:CFG.accent);r.dataset.theme=CFG.theme;["--glass","--bar","--win"].forEach(function(k){if(AUTO&&CFG.vcol&&CFG.theme!=="light"){var t=AUTO.t,m=k==="--glass"?[.12,.78]:k==="--bar"?[.16,1]:[.1,1];r.style.setProperty(k,"rgba("+Math.round(t[0]*m[0]+14)+","+Math.round(t[1]*m[0]+16)+","+Math.round(t[2]*m[0]+24)+","+m[1]+")")}else r.style.removeProperty(k)});
+ document.body.className=(CFG.align==="left"?"tleft ":"")+(CFG.icon==="big"?"ibig ":CFG.icon==="small"?"ismall ":CFG.icon==="xl"?"ixl ":"")+(CFG.wsz==="g"?"wg ":"")+(CFG.rgb?"rgb ":"")+(CFG.fit==="cover"?"fcover ":CFG.fit==="fill"?"ffill ":"")+(CFG.blur?"":"noblur");
  $("#un").textContent=CFG.name||"Usuário";$("#shade").style.opacity=CFG.dim/100}
 var vEl=$("#wvid"),gEl=$("#wgif"),vUrl=null;
 function stopVid(){CFG.wpf=null;try{vEl.pause()}catch(e){}vEl.removeAttribute("src");try{vEl.load()}catch(e){}vEl.classList.remove("on");gEl.removeAttribute("src");gEl.classList.remove("on");if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}wvid=null;AUTO=null;apply();cv.style.visibility="visible";dirty=true}
@@ -384,7 +388,7 @@ function matrix(){cx.fillStyle="rgba(2,12,6,.12)";cx.fillRect(0,0,W,H);cx.font="
 function starf(){cx.fillStyle="#05070f";cx.fillRect(0,0,W,H);cx.fillStyle="#fff";
  stars.forEach(function(s){s.z-=.004*speed;if(s.z<=.01){s.x=Math.random()-.5;s.y=Math.random()-.5;s.z=1}
   var px=W/2+s.x*2/s.z*W*.25,py=H/2+s.y*2/s.z*H*.25;cx.globalAlpha=Math.min(1,(1-s.z)*1.6);cx.beginPath();cx.arc(px,py,(1-s.z)*2.4+.2,0,6.283);cx.fill()});cx.globalAlpha=1}
-function cover(el,w,h){var r=Math.max(W/w,H/h),dw=w*r,dh=h*r;cx.drawImage(el,(W-dw)/2,(H-dh)/2,dw,dh)}
+function cover(el,w,h){var f=CFG.fit,r=f==="contain"?Math.min(W/w,H/h):Math.max(W/w,H/h),dw=f==="fill"?W:w*r,dh=f==="fill"?H:h*r;if(f==="contain"){cx.fillStyle="#000";cx.fillRect(0,0,W,H)}cx.drawImage(el,(W-dw)/2,(H-dh)/2,dw,dh)}
 function custom(){cx.globalCompositeOperation="source-over";if(wvid)return;if(wimg)cover(wimg,wimg.width,wimg.height)}
 var fn={bloom:bloom,aurora:aurora,matrix:matrix,stars:starf,custom:custom},last=performance.now(),fr=0,acc=0,n=0,rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function loop(now){var d=now-last;last=now;t+=d*speed;fr++;acc+=d;n++;
@@ -484,7 +488,7 @@ function openDesk(n){if(n.d)return openApp("exp",n.id);var nm=n.n;
 var APPS={
  exp:{ico:I("folder"),nome:"Explorador",wide:1,tall:1,x:30,y:14,build:function(b,w,go){
   b.style.cssText="display:flex;flex-direction:column;padding:10px";
-  b.innerHTML='<div class="xbox"><div class="xt"><button data-a="back" aria-label="Voltar" title="Voltar">'+I("back")+'</button><button data-a="up" aria-label="Subir uma pasta" title="Subir uma pasta">'+I("up")+'</button><div class="addr"></div><button data-a="dir" aria-label="Nova pasta" title="Nova pasta">'+I("nf")+'</button><button data-a="imp" aria-label="Importar arquivos do celular" title="Importar arquivos do celular">'+I("upl")+'</button><button data-a="impd" aria-label="Importar pasta do celular" title="Importar pasta do celular">'+I("upd")+'</button><button data-a="sync" aria-label="Acessar arquivos do celular" title="Acessar arquivos do celular">'+I("phone")+'</button><button data-a="url" aria-label="Baixar arquivo por link" title="Baixar arquivo por link (.exe, .apk…)">'+I("pkg")+'</button></div><div class="exp"><nav></nav><div class="fl"></div></div><div class="xs"></div></div><input type="file" multiple class="vh" data-f="f" tabindex="-1"><input type="file" multiple webkitdirectory class="vh" data-f="d" tabindex="-1">';
+  b.innerHTML='<div class="xbox"><div class="xt"><button data-a="back" aria-label="Voltar" title="Voltar">'+I("back")+'</button><button data-a="up" aria-label="Subir uma pasta" title="Subir uma pasta">'+I("up")+'</button><div class="addr"></div><button data-a="dir" aria-label="Nova pasta" title="Nova pasta">'+I("nf")+'</button><button data-a="imp" aria-label="Importar arquivos do celular" title="Importar arquivos do celular">'+I("upl")+'</button><button data-a="impd" aria-label="Importar pasta do celular" title="Importar pasta do celular">'+I("upd")+'</button><button data-a="sync" aria-label="Acessar arquivos do celular" title="Acessar arquivos do celular">'+I("phone")+'</button></div><div class="exp"><nav></nav><div class="fl"></div></div><div class="xs"></div></div><input type="file" multiple class="vh" data-f="f" tabindex="-1"><input type="file" multiple webkitdirectory class="vh" data-f="d" tabindex="-1">';
   var box=b.querySelector(".xbox"),nav=b.querySelector("nav"),fl=b.querySelector(".fl"),ad=b.querySelector(".addr"),xs=b.querySelector(".xs"),
    bt={};[].forEach.call(b.querySelectorAll(".xt button"),function(x){bt[x.dataset.a]=x});
   var cur="root",hist=[],hp=-1,busy=false;
@@ -531,16 +535,20 @@ var APPS={
     if(cur==="root"||cur==="trash")go2(dest,true);else show()});inp.value=""}
   var fi=b.querySelector('[data-f="f"]'),di=b.querySelector('[data-f="d"]');
   fi.onchange=function(){doImport(fi)};di.onchange=function(){doImport(di)};
-  bt.url.onclick=function(){linkDl(target(),function(d){if(cur===d)show();else go2(d,true)})};
-  function syncPhone(){if(window.showDirectoryPicker){showDirectoryPicker({mode:"read"}).then(function(h){var out=[];xs.firstChild.textContent="Lendo "+h.name+"…";return walk(h,h.name+"/",out,4000).then(function(){vimport.skip=true;return vimport(out,"d",function(t){xs.firstChild.textContent=t})}).then(function(r){vimport.skip=false;toast(r.ok+" arquivo(s) trazido(s) do celular"+(r.fail?" ("+r.fail+" falharam)":""));go2("d",true)},function(){vimport.skip=false;toast("Não consegui ler essa pasta.")})},function(){})}else{go2("d",true);di.click()}}
-  bt.sync.onclick=syncPhone;
+  function syncFolder(){if(window.showDirectoryPicker){showDirectoryPicker({mode:"read"}).then(function(h){var out=[];xs.firstChild.textContent="Lendo "+h.name+"…";return walk(h,h.name+"/",out,4000).then(function(){vimport.skip=true;return vimport(out,"d",function(t){xs.firstChild.textContent=t})}).then(function(r){vimport.skip=false;toast(r.ok+" arquivo(s) trazido(s) do celular"+(r.fail?" ("+r.fail+" falharam)":""));go2("d",true)},function(){vimport.skip=false;toast("Não consegui ler essa pasta.")})},function(){})}else{go2("d",true);di.click()}}
+  function phoneMenu(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Trazer os arquivos do celular</h3><p>O navegador não abre o celular inteiro sozinho. No seletor que vai abrir, marque todos os arquivos de uma vez (segure um e use Selecionar tudo).</p><div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn pri" data-k="a">Escolher vários arquivos</button><button type="button" class="btn" data-k="p">Escolher uma pasta inteira</button><button type="button" class="btn" data-k="c">Agora não</button></div>';d.classList.add("on");
+   function close(){d.classList.remove("on")}
+   c.querySelector('[data-k="c"]').onclick=close;
+   c.querySelector('[data-k="a"]').onclick=function(){close();go2("d",true);fi.click()};
+   c.querySelector('[data-k="p"]').onclick=function(){close();syncFolder()}}
+  bt.sync.onclick=phoneMenu;
   bt.imp.onclick=function(){fi.click()};bt.impd.onclick=function(){di.click()};
   bt.back.onclick=function(){if(hp>0){hp--;cur=hist[hp];show()}};
   bt.up.onclick=function(){var n=NODES[cur];go2(!n||n.p==="root"||n.p==="none"||!NODES[n.p]?"root":n.p,true)};
   bt.dir.onclick=function(){dlg({title:"Nova pasta",fields:[{label:"Nome da pasta",value:"Nova pasta",max:60}],ok:"Criar",check:function(v){return !v[0].trim()?"Digite um nome.":/[\\\/:*?"<>|]/.test(v[0])?"Nome inválido.":""}}).then(function(v){if(v)vmk(cur,v[0].trim()).then(show)})};
   w._go=function(arg){vp.then(function(){go2(ALIAS[arg]||arg,true)})};
   if(!go)vp.then(function(){go2("root",true)});
-  if(!CFG.syncAsked){CFG.syncAsked=1;save();setTimeout(function(){dlg({title:"Trazer os arquivos do celular?",text:"Dê a permissão e escolha uma pasta. O que estiver nela aparece em Celular (D:). Para repetir depois, use o botão do celular na barra do Explorador.",ok:"Permitir e escolher"}).then(function(v){if(v)syncPhone()})},500)}}},
+  if(!CFG.syncAsked){CFG.syncAsked=1;save();setTimeout(phoneMenu,500)}}},
  vis:{ico:I("img"),nome:"Visualizador",hid:1,wide:1,tall:1,x:50,y:20,build:function(b,w){
   b.style.cssText="display:flex;flex-direction:column;padding:10px";
   var url=null,cur=null;
@@ -615,10 +623,10 @@ var APPS={
   k.forEach(function(c){var x=document.createElement("button");x.textContent=c==="*"?"×":c==="/"?"÷":c;if("/*-+".indexOf(c)>-1)x.className="op";x.onclick=function(){if(c==="C")s="";else s+=c;sc.textContent=s||"0"};g.appendChild(x)});
   var e=document.createElement("button");e.textContent="=";e.className="eq";e.style.gridColumn="1/-1";e.onclick=function(){if(/^[0-9+\-*\/.() ]+$/.test(s)){try{s=String(+(Function('"use strict";return ('+s+')')()).toFixed(8))}catch(x){s=""}}sc.textContent=s||"Erro"};g.appendChild(e)}},
  cfg:{ico:I("gear"),nome:"Configurações",x:90,y:16,build:function(b){
-  b.innerHTML='<div class="sec">Tela</div><div class="row"><span>Tamanho da tela <b id="uil"></b></span><input id="uis" type="range" min="1" max="2" step="0.05" aria-label="Tamanho da tela"></div><div class="row"><span>Modo RGB</span><input id="rgbT" type="checkbox" aria-label="Modo RGB"></div><div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
+  b.innerHTML='<div class="sec">Tela</div><div class="row"><span>Tamanho da tela <b id="uil"></b></span><input id="uis" type="range" min="0.7" max="2" step="0.05" aria-label="Tamanho da tela"></div><div class="row"><span>Modo RGB</span><input id="rgbT" type="checkbox" aria-label="Modo RGB"></div><div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
   '<label class="btn" style="display:block;text-align:center"><input id="wpf" class="vh" type="file" accept="image/*,video/*">Usar foto ou vídeo do celular</label>'+
   '<div class="muted small" style="margin-top:4px">A foto fica salva. O vídeo ou GIF toca até você fechar o app.</div>'+'<div class="row"><span>Som do vídeo</span><input id="vsd" type="checkbox" aria-label="Som do vídeo"></div>'+'<div class="row"><span>Cores do papel de parede</span><input id="vcl" type="checkbox" aria-label="Usar as cores do papel de parede"></div>'+
-  '<div class="row"><span>Escurecer</span><input id="dim2" type="range" min="0" max="80" aria-label="Escurecer papel de parede"></div>'+
+  '<div class="row"><span>Ajuste do fundo</span><span class="seg" data-k="fit"><button data-v="contain">Inteiro</button><button data-v="cover">Preencher</button><button data-v="fill">Esticar</button></span></div><div class="row"><span>Escurecer</span><input id="dim2" type="range" min="0" max="80" aria-label="Escurecer papel de parede"></div>'+
   '<div class="row"><span>Velocidade</span><input id="spd" type="range" min="0.2" max="3" step="0.1" aria-label="Velocidade da animação"></div>'+
   '<div class="sec">Cor de destaque</div><div class="sw" id="sw"></div>'+
   '<div class="sec">Barra de tarefas e ícones</div>'+
@@ -733,6 +741,33 @@ var D=[[I("pc"),"Este Computador",function(){openApp("exp","Este Computador")}],
 D.forEach(function(d){var b=document.createElement("button");b.className="icon";b.innerHTML='<span class="ic">'+d[0]+'</span>'+d[1];
  b.onclick=function(){$$(".icon").forEach(function(i){i.classList.remove("sel")});b.classList.add("sel")};b.ondblclick=d[2];b.onkeydown=function(e){if(e.key==="Enter")d[2]()};
  var tp=0;b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")d[2]()});$("#icons").appendChild(b)});
+var PA=[["Chrome","com.android.chrome","#4285f4"],["YouTube","com.google.android.youtube","#e62117"],["Gmail","com.google.android.gm","#d93025"],["Maps","com.google.android.apps.maps","#34a853"],["Play Store","com.android.vending","#01875f"],["Google","com.google.android.googlequicksearchbox","#4285f4"],["Fotos","com.google.android.apps.photos","#fbbc04"],["Drive","com.google.android.apps.docs","#0f9d58"],["Meet","com.google.android.apps.tachyon","#00897b"],
+ ["WhatsApp","com.whatsapp","#25d366"],["Instagram","com.instagram.android","#d6249f"],["TikTok","com.zhiliaoapp.musically","#111111"],["Facebook","com.facebook.katana","#1877f2"],["Telegram","org.telegram.messenger","#2aabee"],["Discord","com.discord","#5865f2"],["Spotify","com.spotify.music","#1db954"],["Netflix","com.netflix.mediaclient","#e50914"],
+ ["Free Fire","com.dts.freefireth","#f59e0b"],["Free Fire MAX","com.dts.freefiremax","#f97316"],["Roblox","com.roblox.client","#2563eb"],["Minecraft","com.mojang.minecraftpe","#4d8f2f"],
+ ["Galeria","com.sec.android.gallery3d","#d6247f"],["Câmera","com.sec.android.app.camera","#e11d48"],["Config.","com.android.settings","#3b5b8c"],["Telefone","com.samsung.android.dialer","#16a34a"],["Mensagens","com.samsung.android.messaging","#2563eb"],["Contatos","com.samsung.android.contacts","#f97316"],["Calendário","com.samsung.android.calendar","#0891b2"],["Calculadora","com.sec.android.app.popupcalculator","#475569"],["Arquivos","com.sec.android.app.myfiles","#f59e0b"],["Relógio","com.sec.android.app.clockpackage","#334155"]];
+function lsg(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return[]}}
+function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function allPA(){return PA.concat(lsg("pcvcustom"))}
+function badge(n,c){return '<span style="display:inline-grid;place-items:center;width:1.15em;height:1.15em;border-radius:.28em;background:'+c+';color:#fff"><b style="font:700 .48em/1 system-ui,sans-serif">'+esc(n.slice(0,2))+'</b></span>'}
+function launchPA(n,p){toast("Abrindo "+n+"…");var a=document.createElement("a");a.href="intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package="+p+";end";a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){if(!document.hidden)toast("Se "+n+" não abriu, ele não está instalado neste celular.")},2500)}
+function hold(b,ms,fn,tap){var lt,did=false;b.addEventListener("pointerdown",function(){did=false;clearTimeout(lt);lt=setTimeout(function(){did=true;fn()},ms)});["pointerup","pointercancel","pointermove"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(lt)})});return function(){if(did){did=false;return false}return true}}
+function addLink(a){var L=lsg("pcvlinks");if(!L.some(function(x){return x[1]===a[1]}))L.push(a);lss("pcvlinks",L);phoneIcons();toast(a[0]+" na área de trabalho.")}
+function phoneApps(q){var g=$("#pa");if(!g)return;g.innerHTML="";q=(q||"").toLowerCase();
+ allPA().forEach(function(a){if(a[0].toLowerCase().indexOf(q)<0)return;var b=document.createElement("button");b.innerHTML='<span class="e">'+badge(a[0],a[2])+'</span>'+esc(a[0]);
+  var ok=hold(b,650,function(){dlg({title:a[0],text:"Colocar na área de trabalho?",ok:"Adicionar"}).then(function(v){if(v)addLink(a)})});b.onclick=function(){if(ok()){closePops();launchPA(a[0],a[1])}};g.appendChild(b)});
+ if(!q){var m=document.createElement("button");m.innerHTML='<span class="e">＋</span>Adicionar';m.onclick=function(){closePops();appPicker()};g.appendChild(m)}}
+function phoneIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".icon[data-pa]"),function(x){x.remove()});
+ lsg("pcvlinks").forEach(function(a){var b=document.createElement("button");b.className="icon sc";b.dataset.pa=a[1];b.innerHTML='<span class="ic">'+badge(a[0],a[2])+'</span>'+esc(a[0]);
+  var ok=hold(b,700,function(){dlg({title:a[0],text:"Tirar da área de trabalho?",ok:"Tirar"}).then(function(v){if(v){lss("pcvlinks",lsg("pcvlinks").filter(function(x){return x[1]!==a[1]}));phoneIcons()}})});
+  function go(){if(ok())launchPA(a[0],a[1])}
+  b.onclick=function(){$$(".icon").forEach(function(i){i.classList.remove("sel")});b.classList.add("sel")};b.ondblclick=go;b.onkeydown=function(e){if(e.key==="Enter")go()};b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")go()});box.appendChild(b)})}
+function appPicker(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Aplicativos do celular</h3><p>Toque nos apps que você quer na área de trabalho. Eles abrem os apps reais do celular.</p><div class="pk" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:46vh;overflow:auto"></div><div class="btns"><button type="button" class="btn" data-k="o">Outro app</button><button type="button" class="btn pri" data-k="ok">Pronto</button></div>';
+ var pk=c.querySelector(".pk");d.classList.add("on");
+ allPA().forEach(function(a){var b=document.createElement("button");b.type="button";b.className="btn";b.style.cssText="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:12px;font-size:12px";b.innerHTML='<span style="font-size:26px">'+badge(a[0],a[2])+'</span><span>'+esc(a[0])+'</span>';
+  function mark(){b.style.outline=lsg("pcvlinks").some(function(x){return x[1]===a[1]})?"2px solid var(--accent)":"none"}mark();
+  b.onclick=function(){var L=lsg("pcvlinks"),i=-1;L.forEach(function(x,j){if(x[1]===a[1])i=j});if(i<0)L.push(a);else L.splice(i,1);lss("pcvlinks",L);mark();phoneIcons()};pk.appendChild(b)});
+ c.querySelector('[data-k="ok"]').onclick=function(){d.classList.remove("on")};
+ c.querySelector('[data-k="o"]').onclick=function(){d.classList.remove("on");dlg({title:"Outro app do celular",text:"Na Play Store, o nome do pacote aparece no link do app, depois de id=.",fields:[{label:"Nome do app",value:"",max:24},{label:"Nome do pacote (ex.: com.dts.freefireth)",value:"",max:120}],ok:"Adicionar",check:function(v){return !v[0].trim()?"Digite o nome.":/^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i.test(v[1].trim())?"":"Pacote inválido. Exemplo: com.roblox.client"}}).then(function(v){if(!v)return;var a=[v[0].trim(),v[1].trim(),"#6b7280"],C=lsg("pcvcustom");C.push(a);lss("pcvcustom",C);addLink(a);phoneApps("")})}}
 function deskIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".icon[data-n]"),function(x){x.remove()});if(!NODES.desk)return;
  kids("desk").forEach(function(n){var k=kind(n),ic=n.d?I("folder"):/\.(html?|url)$/i.test(n.n)?I("globe"):I({img:"img",vid:"vid",mus:"mus",txt:"doc",file:"pkg"}[k]||"pkg"),b=document.createElement("button");b.className="icon";b.dataset.n=n.id;
   b.innerHTML='<span class="ic">'+ic+'</span>'+esc(n.n.replace(/\.(html?|url)$/i,""));var lt,did=false;
@@ -741,13 +776,13 @@ function deskIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".
   function ask(){did=true;dlg({title:n.n,text:"Tirar da área de trabalho? Ele vai para a Lixeira.",ok:"Mover para a Lixeira"}).then(function(v){if(v)vtrash(n.id).then(deskIcons)})}
   b.addEventListener("pointerdown",function(){did=false;clearTimeout(lt);lt=setTimeout(ask,700)});["pointerup","pointercancel","pointermove"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(lt)})});
   b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")go()});b.oncontextmenu=function(e){e.preventDefault();ask()};box.appendChild(b)})}
-function addMenu(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Adicionar aplicativo</h3><p>Escolha de onde vem. Ele aparece na área de trabalho.</p><div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn pri" data-k="f">Arquivo do celular (.html, .apk, .exe…)</button><button type="button" class="btn" data-k="u">Atalho de site</button><button type="button" class="btn" data-k="l">Baixar por link</button><button type="button" class="btn" data-k="c">Cancelar</button></div>';d.classList.add("on");
+function addMenu(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Adicionar aplicativo</h3><p>Escolha de onde vem. Ele aparece na área de trabalho.</p><div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn pri" data-k="a">App do celular (Free Fire, Roblox, Chrome…)</button><button type="button" class="btn" data-k="f">Jogo ou arquivo do celular</button><button type="button" class="btn" data-k="u">Atalho de site</button><button type="button" class="btn" data-k="c">Cancelar</button></div>';d.classList.add("on");
  function close(){d.classList.remove("on")}
  c.querySelector('[data-k="c"]').onclick=close;
- c.querySelector('[data-k="f"]').onclick=function(){close();var i=document.createElement("input");i.type="file";i.multiple=true;i.onchange=function(){if(!i.files.length)return;vp.then(function(){return vimport(i.files,"desk",function(t){toast(t)})}).then(function(r){toast(r.ok+" item(ns) na área de trabalho"+(r.fail?" ("+r.fail+" falharam)":""));deskIcons()})};i.click()};
- c.querySelector('[data-k="l"]').onclick=function(){close();linkDl("desk",deskIcons)};
- c.querySelector('[data-k="u"]').onclick=function(){close();dlg({title:"Atalho de site",fields:[{label:"Nome",value:"",max:30},{label:"Link do site ou jogo",value:"https://",max:600}],ok:"Criar atalho",check:function(v){return !v[0].trim()?"Digite um nome.":/[\\\/:*?"<>|]/.test(v[0])?"Nome inválido.":/^https?:\/\/\S+\.\S+/i.test(v[1].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var nm=v[0].trim()+".url";vadd("desk",new File([v[1].trim()],nm,{type:"text/plain"}),nm).then(function(){deskIcons();toast("Atalho criado.")})})}}
-function pins(q){var p=$("#pins");p.innerHTML="";Object.keys(APPS).filter(function(k){return !APPS[k].hid&&APPS[k].nome.toLowerCase().indexOf(q)>-1}).forEach(function(k){var b=document.createElement("button");b.innerHTML='<span class="e">'+APPS[k].ico+'</span>'+APPS[k].nome;b.onclick=function(){openApp(k)};p.appendChild(b)})}
+ c.querySelector('[data-k="a"]').onclick=function(){close();appPicker()};
+ c.querySelector('[data-k="f"]').onclick=function(){close();var i=document.createElement("input");i.type="file";i.multiple=true;i.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(i);i.addEventListener("cancel",function(){i.remove()});i.onchange=function(){var fl=[].slice.call(i.files);if(!fl.length){i.remove();return}toast("Importando "+fl.length+" arquivo(s)…");vp.then(function(){return vimport(fl,"desk",function(t){toast(t)})}).then(function(r){i.remove();toast(r.ok+" item(ns) na área de trabalho"+(r.fail?" ("+r.fail+" falharam: sem espaço?)":""));deskIcons()},function(){i.remove();toast("Não consegui importar.")})};i.click()};
+  c.querySelector('[data-k="u"]').onclick=function(){close();dlg({title:"Atalho de site",fields:[{label:"Nome",value:"",max:30},{label:"Link do site ou jogo",value:"https://",max:600}],ok:"Criar atalho",check:function(v){return !v[0].trim()?"Digite um nome.":/[\\\/:*?"<>|]/.test(v[0])?"Nome inválido.":/^https?:\/\/\S+\.\S+/i.test(v[1].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var nm=v[0].trim()+".url";vadd("desk",new File([v[1].trim()],nm,{type:"text/plain"}),nm).then(function(){deskIcons();toast("Atalho criado.")})})}}
+function pins(q){phoneApps(q);var p=$("#pins");p.innerHTML="";Object.keys(APPS).filter(function(k){return !APPS[k].hid&&APPS[k].nome.toLowerCase().indexOf(q)>-1}).forEach(function(k){var b=document.createElement("button");b.innerHTML='<span class="e">'+APPS[k].ico+'</span>'+APPS[k].nome;b.onclick=function(){openApp(k)};p.appendChild(b)})}
 pins("");$("#sq").oninput=function(e){pins(e.target.value.toLowerCase())};
 $$(".rec button").forEach(function(b){b.onclick=function(){openApp("exp",b.dataset.f)}});
 
@@ -776,8 +811,8 @@ function buildCal(){var d=new Date(),m=d.getMonth(),y=d.getFullYear(),f=new Date
 
 /* ---------- menu de contexto ---------- */
 var C=$("#ctx"),lp;
-[["Atualizar",function(){dirty=true}],["Personalizar",function(){openApp("cfg")}],["Abrir Este Computador",function(){openApp("exp","Este Computador")}]].forEach(function(x){var b=document.createElement("button");b.textContent=x[0];b.onclick=function(){C.style.display="none";x[1]()};C.appendChild(b)});
-function showCtx(x,y){closePops();C.style.display="block";C.style.left=Math.min(x,innerWidth-200)+"px";C.style.top=Math.min(y,innerHeight-150)+"px"}
+[["Adicionar app do celular",function(){appPicker()}],["Adicionar jogo ou site",function(){addMenu()}],["Atualizar",function(){dirty=true}],["Personalizar",function(){openApp("cfg")}],["Abrir Este Computador",function(){openApp("exp","Este Computador")}]].forEach(function(x){var b=document.createElement("button");b.textContent=x[0];b.onclick=function(){C.style.display="none";x[1]()};C.appendChild(b)});
+function showCtx(x,y){closePops();C.style.display="block";C.style.left=Math.min(x,innerWidth-200)+"px";C.style.top=Math.min(y,innerHeight-230)+"px"}
 var dk=$("#desk");
 dk.oncontextmenu=function(e){if(e.target===dk||e.target.id==="icons"){e.preventDefault();showCtx(e.clientX,e.clientY)}};
 dk.addEventListener("pointerdown",function(e){if(e.target===dk||e.target.id==="icons"){$$(".icon").forEach(function(i){i.classList.remove("sel")});var x=e.clientX,y=e.clientY;clearTimeout(lp);lp=setTimeout(function(){showCtx(x,y)},650)}});
@@ -821,7 +856,7 @@ off.onclick=function(){if(/ligar/.test($("#ot").textContent)){off.classList.remo
 function tick(){var d=new Date();$("#tm").textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("#dd").textContent=d.toLocaleDateString("pt-BR");
  $("#lk").textContent=$("#tm").textContent;$$(".pt").forEach(function(e){e.textContent=$("#tm").textContent});$("#ld").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}
 if(ACC&&ACC.u)CFG.name=ACC.u;
-vp=vinit();vp.then(deskIcons);
+vp=vinit();vp.then(deskIcons);phoneIcons();
 if(!ACC){var su=$("#setup");su.classList.add("on");if(CFG.name&&CFG.name!=="Usuário")su.querySelector("[name=u]").value=CFG.name;setTimeout(function(){su.querySelector("[name=u]").focus()},150)}
 tick();setInterval(tick,10000);tbar();apply();
 if(CFG.mode==="custom"&&CFG.wpf){vp.then(function(){return vblob(CFG.wpf)}).then(function(bl){if(bl)wallFile(bl,CFG.wpf,NODES[CFG.wpf]&&NODES[CFG.wpf].n)},function(){})}
