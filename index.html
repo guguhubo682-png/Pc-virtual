@@ -266,7 +266,7 @@ body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
 .kb .row2{display:flex;gap:8px;flex-wrap:wrap}
 .kb .kbc{contain:paint}
 body.rgb.kbopen{animation-play-state:paused}
-body.kbopen #task,body.kbopen .pop{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.kbopen #task,body.kbopen .pop,body.covered #task,body.covered .pop,body.covered #lock{backdrop-filter:none;-webkit-backdrop-filter:none}
 </style>
 </head>
 <body>
@@ -402,8 +402,8 @@ function shrink(src,cb){var i=new Image();i.onload=function(){var r=Math.min(1,1
 
 
 /* ---------- wallpaper ---------- */
-var cv=$("#wall"),cx=cv.getContext("2d"),W=0,H=0,dpr=Math.min(devicePixelRatio||1,1.5),t=0,cols=[],stars=[];
-function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cols=[];for(var i=0;i<Math.ceil(W/16);i++)cols.push(Math.random()*H/16);stars=[];for(i=0;i<160;i++)stars.push({x:Math.random()-.5,y:Math.random()-.5,z:Math.random()});dirty=true}
+var cv=$("#wall"),cx=cv.getContext("2d"),W=0,H=0,dpr=Math.min(devicePixelRatio||1,1.5),t=0,cols=[],stars=[],forceDraw=0,cover=false;
+function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cols=[];for(var i=0;i<Math.ceil(W/16);i++)cols.push(Math.random()*H/16);stars=[];for(i=0;i<160;i++)stars.push({x:Math.random()-.5,y:Math.random()-.5,z:Math.random()});dirty=true;forceDraw=4}
 function bloom(){
  var g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,"#041a55");g.addColorStop(1,"#1a78e8");cx.fillStyle=g;cx.fillRect(0,0,W,H);
  [[.5,.55,.55,"120,200,255,.55"],[.3,.4,.4,"60,110,255,.6"],[.7,.35,.35,"170,230,255,.4"],[.5,.8,.4,"20,60,190,.7"]].forEach(function(b){
@@ -426,9 +426,16 @@ function loop(now){var d=now-last;last=now;t+=d*speed;fr++;acc+=d;n++;
  if(acc>=1000){curFps=Math.round(fr*1000/acc);$("#fps").textContent=showFps?curFps+" FPS":"";fr=0;acc=0}
  if(mode==="custom"&&wvid){}
  else if(mode==="bloom"||(mode==="custom"&&!wvid)){if(dirty){fn[mode]();dirty=false}}
- else if(!(rm&&mode!=="aurora")&&!eco){fn[mode]()}
+ else if(!(rm&&mode!=="aurora")&&((!eco&&!cover)||(forceDraw>0&&forceDraw--))){fn[mode]()}
  requestAnimationFrame(loop)}
 addEventListener("resize",size);size();requestAnimationFrame(loop);
+function setCover(on){if(on===cover)return;cover=on;if(!on)dirty=true;
+ try{if(wvid===vEl){if(on)vEl.pause();else if(!document.body.classList.contains("kbopen")){var pr=vEl.play();if(pr&&pr.catch)pr.catch(function(){})}}}catch(e){}
+ document.body.classList.toggle("covered",on)}
+setInterval(function(){var on=false,lk=$("#lock");
+ if(lk&&!lk.classList.contains("gone"))on=true;
+ else for(var id in wins){var w=wins[id];if(w&&w.isConnected&&!w.classList.contains("hide")&&w.classList.contains("max")){on=true;break}}
+ if(on!==cover)setCover(on);else if(on&&!document.body.classList.contains("covered"))document.body.classList.add("covered")},350);
 
 /* ---------- utilidades, conta e disco virtual ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -856,7 +863,7 @@ var PA=[["Chrome","com.android.chrome","#4285f4"],["YouTube","com.google.android
  ["WhatsApp","com.whatsapp","#25d366"],["Instagram","com.instagram.android","#d6249f"],["TikTok","com.zhiliaoapp.musically","#111111"],["Facebook","com.facebook.katana","#1877f2"],["Telegram","org.telegram.messenger","#2aabee"],["Discord","com.discord","#5865f2"],["Spotify","com.spotify.music","#1db954"],["Netflix","com.netflix.mediaclient","#e50914"],
  ["Free Fire","com.dts.freefireth","#f59e0b"],["Free Fire MAX","com.dts.freefiremax","#f97316"],["Roblox","com.roblox.client","#2563eb"],["Minecraft","com.mojang.minecraftpe","#4d8f2f"],
  ["Galeria","com.sec.android.gallery3d","#d6247f"],["Câmera","com.sec.android.app.camera","#e11d48"],["Config.","com.android.settings","#3b5b8c"],["Telefone","com.samsung.android.dialer","#16a34a"],["Mensagens","com.samsung.android.messaging","#2563eb"],["Contatos","com.samsung.android.contacts","#f97316"],["Calendário","com.samsung.android.calendar","#0891b2"],["Calculadora","com.sec.android.app.popupcalculator","#475569"],["Arquivos","com.sec.android.app.myfiles","#f59e0b"],["Relógio","com.sec.android.app.clockpackage","#334155"]];
-var PX=("Happ|com.happproxy|#262626;UC Browser|com.UCMobile.intl|#ff7a00;Fancade|com.martinmagni.fancade|#2d8cff;Magic Rampage|com.asanteegames.magicrampage|#b4531a;Malwarebytes|org.malwarebytes.antimalware|#0b5fff;Wool Crush|wool.match.color.sort.jam.puzzle|#e0559a;Poppy Playtime 5|com.mobentertainment.PoppyPlaytimeChapter5|#b91c1c").split(";").map(function(t){var q=t.split("|"),a=[q[0],q[1],q[2]];if(q[3]!=="g"){a[3]=null;a[4]="L"}return a});
+var PX=("Happ|com.happproxy|#262626;UC Browser|com.UCMobile.intl|#ff7a00;Fancade|com.martinmagni.fancade|#2d8cff;Magic Rampage|com.asanteegames.magicrampage|#b4531a;Malwarebytes|org.malwarebytes.antimalware|#0b5fff;Wool Crush|wool.match.color.sort.jam.puzzle|#e0559a;Poppy Playtime 3|com.MobEntertainment.PoppyPlaytimeChapter3|#9a3412;Poppy Playtime 4|com.mobentertainment.PoppyPlaytimeChapter4|#7f1d1d;Poppy Playtime 5|com.mobentertainment.PoppyPlaytimeChapter5|#b91c1c").split(";").map(function(t){var q=t.split("|"),a=[q[0],q[1],q[2]];if(q[3]!=="g"){a[3]=null;a[4]="L"}return a});
 function lsg(k){try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(e){return[]}}
 function lss(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function allPA(){var seen={},out=[];PA.concat(PX,lsg("pcvcustom")).forEach(function(a){if(!seen[a[1]]){seen[a[1]]=1;out.push(a)}});return out}
@@ -1050,7 +1057,9 @@ off.onclick=function(){if(/ligar/.test($("#ot").textContent)){off.classList.remo
 function tick(){var d=new Date();$("#tm").textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("#dd").textContent=d.toLocaleDateString("pt-BR");
  $("#lk").textContent=$("#tm").textContent;$$(".pt").forEach(function(e){e.textContent=$("#tm").textContent});$("#ld").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}
 if(ACC&&ACC.u)CFG.name=ACC.u;
-vp=vinit();vp.then(deskIcons);phoneIcons();
+vp=vinit();vp.then(deskIcons);
+try{if(!localStorage.getItem("pcvseedp5")){var L5=lsg("pcvlinks");if(!L5.some(function(x){return x[1]==="com.mobentertainment.PoppyPlaytimeChapter5"}))L5.push(["Poppy Playtime 5","com.mobentertainment.PoppyPlaytimeChapter5","#b91c1c",null,"L"]);lss("pcvlinks",L5);localStorage.setItem("pcvseedp5","1")}}catch(e){}
+phoneIcons();
 if(!ACC){var su=$("#setup");su.classList.add("on");if(CFG.name&&CFG.name!=="Usuário")su.querySelector("[name=u]").value=CFG.name;setTimeout(function(){su.querySelector("[name=u]").focus()},150)}
 tick();setInterval(tick,10000);tbar();apply();
 if(CFG.mode==="custom"&&CFG.wpf){vp.then(function(){return vblob(CFG.wpf)}).then(function(bl){if(bl)wallFile(bl,CFG.wpf,NODES[CFG.wpf]&&NODES[CFG.wpf].n)},function(){})}
