@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.guguhubo682_png.twa",
+    "sha256_cert_fingerprints": ["80:6D:BF:D8:03:73:15:43:D8:79:82:34:AD:88:5B:67:62:F3:3E:FB:AB:C7:65:45:53:74:F1:62:83:45:39:FE"]
+  }
+}]
