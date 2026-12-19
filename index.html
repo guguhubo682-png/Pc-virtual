@@ -246,7 +246,7 @@ body.rgb .win{border-color:hsl(var(--h) 100% 60%);box-shadow:0 0 0 1px hsl(var(-
 body.rgb .pop{border-color:hsl(var(--h) 100% 60%)}
 body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
 .icon.sc .ic{position:relative}.icon.sc .ic::after{content:"↗";position:absolute;left:calc(50% - 1.37em);bottom:.05em;width:.95em;height:.95em;display:grid;place-items:center;background:#fff;color:#1b5fd1;font:700 .42em/1 system-ui,sans-serif;border-radius:.14em;box-shadow:0 0 3px #0009}
-#wvid,#wgif{object-fit:cover}.fcontain #wvid,.fcontain #wgif{object-fit:contain}.fcover #wvid,.fcover #wgif{object-fit:cover}.ffill #wvid,.ffill #wgif{object-fit:fill}.fsmart #wvid,.fsmart #wgif{object-fit:contain}
+#wvid,#wgif{object-fit:cover}.fcontain #wvid,.fcontain #wgif{object-fit:contain}.fcover #wvid,.fcover #wgif{object-fit:cover}.ffill #wvid,.ffill #wgif{object-fit:fill}.fsmart #wvid,.fsmart #wgif{object-fit:contain;background:transparent}
 .kb{display:flex;flex-direction:column;gap:12px;padding:12px}
 .kb .kbc{width:100%;display:block;border-radius:12px;background:#0b0e18;touch-action:none}
 .kb .fx{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
@@ -382,8 +382,12 @@ function apply(){dirty=true;var r=document.documentElement;r.style.setProperty("
  document.body.className=(CFG.align==="left"?"tleft ":"")+(CFG.icon==="big"?"ibig ":CFG.icon==="small"?"ismall ":CFG.icon==="xl"?"ixl ":"")+(CFG.wsz==="g"?"wg ":"")+(CFG.rgb?"rgb ":"")+(CFG.fit==="smart"?"fsmart ":CFG.fit==="contain"?"fcontain ":CFG.fit==="fill"?"ffill ":"fcover ")+(CFG.blur?"":"noblur");
  $("#un").textContent=CFG.name||"Usuário";$("#shade").style.opacity=CFG.dim/100}
 var vEl=$("#wvid"),gEl=$("#wgif"),vUrl=null;
-function smartFit(){[vEl,gEl].forEach(function(el){if(!el)return;var w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,t="";if(CFG.fit==="smart"&&el===wvid&&w&&h){var va=w/h,sa=innerWidth/innerHeight,sx=1,sy=1;if(sa>va)sx=Math.min(1.15,sa/va);else sy=Math.min(1.15,va/sa);t="scale("+sx+","+sy+")"}if(el.style.transform!==t)el.style.transform=t})}
-setInterval(smartFit,600);addEventListener("resize",smartFit);
+var bgc=document.createElement("canvas");bgc.id="wbg";bgc.width=48;bgc.height=27;bgc.style.cssText="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;display:none;pointer-events:none;filter:brightness(.65)";vEl.parentNode.insertBefore(bgc,vEl);var bgx=bgc.getContext("2d");
+function smartFit(){var el=wvid,on=CFG.fit==="smart"&&el&&(el.videoWidth||el.naturalWidth);if(!on){bgc.style.display="none";return}
+ var w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,hh=Math.max(2,Math.round(48*h/w));if(bgc.height!==hh)bgc.height=hh;
+ if(Math.abs(innerWidth/innerHeight-w/h)<.03){bgc.style.display="none";return}
+ if(document.hidden)return;try{bgx.drawImage(el,0,0,48,hh);bgc.style.display="block"}catch(e){bgc.style.display="none"}}
+setInterval(smartFit,90);addEventListener("resize",smartFit);
 function stopVid(){CFG.wpf=null;try{vEl.pause()}catch(e){}vEl.removeAttribute("src");try{vEl.load()}catch(e){}vEl.classList.remove("on");gEl.removeAttribute("src");gEl.classList.remove("on");if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}wvid=null;AUTO=null;apply();cv.style.visibility="visible";dirty=true}
 function wallFile(f,fid,name,imp){var nm=name||f.name||"",ext=(nm.split(".").pop()||"").toLowerCase(),isGif=f.type==="image/gif"||ext==="gif",isVid=(f.type||"").indexOf("video")===0||(!f.type&&/^(mp4|webm|mov|m4v|3gp|mkv|ogv)$/.test(ext));
  if(isGif||isVid){
@@ -422,7 +426,7 @@ function matrix(){cx.fillStyle="rgba(2,12,6,.12)";cx.fillRect(0,0,W,H);cx.font="
 function starf(){cx.fillStyle="#05070f";cx.fillRect(0,0,W,H);cx.fillStyle="#fff";
  stars.forEach(function(s){s.z-=.008*speed;if(s.z<=.01){s.x=Math.random()-.5;s.y=Math.random()-.5;s.z=1}
   var px=W/2+s.x*2/s.z*W*.25,py=H/2+s.y*2/s.z*H*.25;cx.globalAlpha=Math.min(1,(1-s.z)*1.6);cx.beginPath();cx.arc(px,py,(1-s.z)*2.4+.2,0,6.283);cx.fill()});cx.globalAlpha=1}
-function cover(el,w,h){var f=CFG.fit,r=(f==="contain"||f==="smart")?Math.min(W/w,H/h):Math.max(W/w,H/h),dw=f==="fill"?W:w*r,dh=f==="fill"?H:h*r;if(f==="smart"){if(W/H>w/h)dw=Math.min(W,dw*1.15);else dh=Math.min(H,dh*1.15)}if(f==="contain"||f==="smart"){cx.fillStyle="#000";cx.fillRect(0,0,W,H)}cx.drawImage(el,(W-dw)/2,(H-dh)/2,dw,dh)}
+function cover(el,w,h){var f=CFG.fit,r=(f==="contain"||f==="smart")?Math.min(W/w,H/h):Math.max(W/w,H/h),dw=f==="fill"?W:w*r,dh=f==="fill"?H:h*r;if(f==="smart"){var cr=Math.max(W/w,H/h);cx.save();try{cx.filter="blur(26px) brightness(.65)"}catch(e){}cx.drawImage(el,(W-w*cr)/2,(H-h*cr)/2,w*cr,h*cr);cx.restore()}if(f==="contain"){cx.fillStyle="#000";cx.fillRect(0,0,W,H)}cx.drawImage(el,(W-dw)/2,(H-dh)/2,dw,dh)}
 function custom(){cx.globalCompositeOperation="source-over";if(wvid)return;if(wimg)cover(wimg,wimg.width,wimg.height)}
 var lastDraw=0,fn={bloom:bloom,aurora:aurora,matrix:matrix,stars:starf,custom:custom},last=performance.now(),fr=0,acc=0,n=0,rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
 function loop(now){var d=now-last;last=now;t+=d*speed;fr++;acc+=d;n++;
@@ -747,7 +751,7 @@ var APPS={
   b.innerHTML='<div class="sec">Tela</div><div class="row"><span>Tamanho da tela <b id="uil"></b></span><input id="uis" type="range" min="0.7" max="2" step="0.05" aria-label="Tamanho da tela"></div><div class="row"><span>Modo RGB</span><input id="rgbT" type="checkbox" aria-label="Modo RGB"></div><div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
   '<label class="btn" style="display:block;text-align:center"><input id="wpf" class="vh" type="file" accept="image/*,video/*">Usar foto ou vídeo do celular</label>'+
   '<div class="muted small" style="margin-top:4px">A foto fica salva. O vídeo ou GIF toca até você fechar o app.</div>'+'<div class="row"><span>Som do vídeo</span><input id="vsd" type="checkbox" aria-label="Som do vídeo"></div>'+'<div class="row"><span>Cores do papel de parede</span><input id="vcl" type="checkbox" aria-label="Usar as cores do papel de parede"></div>'+
-  '<div class="row"><span>Ajuste do fundo</span><span class="seg" data-k="fit"><button data-v="smart">Equilibrado</button><button data-v="contain">Inteiro</button><button data-v="cover">Preencher</button><button data-v="fill">Esticar</button></span></div><div class="row"><span>Escurecer</span><input id="dim2" type="range" min="0" max="80" aria-label="Escurecer papel de parede"></div>'+
+  '<div class="row"><span>Ajuste do fundo</span><span class="seg" data-k="fit"><button data-v="smart">Encher sem esticar</button><button data-v="contain">Inteiro</button><button data-v="cover">Preencher</button><button data-v="fill">Esticar</button></span></div><div class="row"><span>Escurecer</span><input id="dim2" type="range" min="0" max="80" aria-label="Escurecer papel de parede"></div>'+
   '<div class="row"><span>Velocidade</span><input id="spd" type="range" min="0.2" max="3" step="0.1" aria-label="Velocidade da animação"></div>'+
   '<div class="sec">Cor de destaque</div><div class="sw" id="sw"></div>'+
   '<div class="sec">Barra de tarefas e ícones</div>'+
