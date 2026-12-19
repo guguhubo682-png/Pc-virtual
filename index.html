@@ -237,6 +237,14 @@ textarea{width:100%;height:100%;min-height:170px;border:0;background:transparent
 .wg .win{width:min(640px,calc(100vw - 16px))}.wg .win.wide{width:min(900px,calc(100vw - 16px))}.wg .win.tall{height:calc(100% - 28px)}
 .ixl .icon{width:124px;font-size:17px}.ixl .icon .ic{font-size:64px}
 #task,.win{transition:background .8s}
+.icons{display:flex!important;flex-direction:column;flex-wrap:wrap;align-content:flex-start;bottom:8px}
+@property --h{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes rgbh{to{--h:360}}
+body.rgb{animation:rgbh 7s linear infinite;--accent:hsl(var(--h) 100% 62%)}
+body.rgb #task{border-top:2px solid hsl(var(--h) 100% 60%);box-shadow:0 -2px 18px hsl(var(--h) 100% 60%/.7)}
+body.rgb .win{border-color:hsl(var(--h) 100% 60%);box-shadow:0 0 0 1px hsl(var(--h) 100% 60%),0 0 26px hsl(var(--h) 100% 60%/.6)}
+body.rgb .pop{border-color:hsl(var(--h) 100% 60%)}
+body.rgb .icon .ic{filter:drop-shadow(0 0 6px hsl(var(--h) 100% 60%))}
 </style>
 </head>
 <body>
@@ -326,12 +334,16 @@ P.ed=S('<path d="M4 20h4L19 9l-4-4L4 16z"/>');
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f5a623"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6cc8ff"/><stop offset="1" stop-color="#2459e8"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c5679"/><stop offset="1" stop-color="#262c42"/></linearGradient><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3dcf2"/><stop offset="1" stop-color="#8d99bb"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe3f6"/></linearGradient></defs></svg>');
 function I(n){return '<svg class="i" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true">'+P[n]+'</svg>'}
 $$("[data-i]").forEach(function(e){e.innerHTML=I(e.dataset.i)});
-function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m"}}
+function DEF(){return{mode:"bloom",speed:1,fps:true,accent:"#4cc2ff",align:"center",icon:"normal",blur:true,theme:"dark",name:"Usuário",dim:0,vsound:false,vcol:true,wsz:"m",ui:1.25,rgb:false}}
 var AUTO=null,CFG=DEF();try{var sv=JSON.parse(localStorage.getItem("pcv")||"{}");for(var kk in sv)CFG[kk]=sv[kk]}catch(e){}
 var mode=CFG.mode==="custom"?"bloom":CFG.mode,speed=CFG.speed,showFps=CFG.fps,eco=false,dirty=true,z=10,wins={},wimg=null,wvid=null,curFps=0,syncCfg=function(){};
 function save(){try{CFG.mode=(mode==="custom"&&wvid&&!CFG.wpf)?"bloom":mode;CFG.speed=speed;CFG.fps=showFps;localStorage.setItem("pcv",JSON.stringify(CFG))}catch(e){}}
+var VP=document.querySelector('meta[name="viewport"]');
+function setUi(v){v=Math.max(1,Math.min(2,+v||1));CFG.ui=v;var de=document.documentElement;de.style.zoom="";VP.setAttribute("content","width=device-width, initial-scale="+v+", minimum-scale="+v+", maximum-scale="+v+", viewport-fit=cover");
+ setTimeout(function(){var sw=screen.width||innerWidth;if(v>1.05&&innerWidth>sw/v*1.15){de.style.zoom=v}dispatchEvent(new Event("resize"))},400)}
+setUi(CFG.ui);
 function apply(){var r=document.documentElement;r.style.setProperty("--accent",AUTO&&CFG.vcol?AUTO.a:CFG.accent);r.dataset.theme=CFG.theme;["--glass","--bar","--win"].forEach(function(k){if(AUTO&&CFG.vcol&&CFG.theme!=="light"){var t=AUTO.t,m=k==="--glass"?[.12,.78]:k==="--bar"?[.16,1]:[.1,1];r.style.setProperty(k,"rgba("+Math.round(t[0]*m[0]+14)+","+Math.round(t[1]*m[0]+16)+","+Math.round(t[2]*m[0]+24)+","+m[1]+")")}else r.style.removeProperty(k)});
- document.body.className=(CFG.align==="left"?"tleft ":"")+(CFG.icon==="big"?"ibig ":CFG.icon==="small"?"ismall ":CFG.icon==="xl"?"ixl ":"")+(CFG.wsz==="g"?"wg ":"")+(CFG.blur?"":"noblur");
+ document.body.className=(CFG.align==="left"?"tleft ":"")+(CFG.icon==="big"?"ibig ":CFG.icon==="small"?"ismall ":CFG.icon==="xl"?"ixl ":"")+(CFG.wsz==="g"?"wg ":"")+(CFG.rgb?"rgb ":"")+(CFG.blur?"":"noblur");
  $("#un").textContent=CFG.name||"Usuário";$("#shade").style.opacity=CFG.dim/100}
 var vEl=$("#wvid"),gEl=$("#wgif"),vUrl=null;
 function stopVid(){CFG.wpf=null;try{vEl.pause()}catch(e){}vEl.removeAttribute("src");try{vEl.load()}catch(e){}vEl.classList.remove("on");gEl.removeAttribute("src");gEl.classList.remove("on");if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}wvid=null;AUTO=null;apply();cv.style.visibility="visible";dirty=true}
@@ -455,16 +467,24 @@ function vimport(list,p,say){list=[].slice.call(list);var i=0,ok=0,fail=0,dirs={
  function dirFor(rel){var parts=rel.split("/");parts.pop();var key="";
   return parts.reduce(function(pr,seg){return pr.then(function(parent){key+="/"+seg;if(dirs[key])return dirs[key];return vmk(parent,seg).then(function(n){dirs[key]=n.id;return n.id})})},Promise.resolve(p))}
  function next(){if(i>=list.length)return Promise.resolve({ok:ok,fail:fail});var f=list[i++];if(say)say("Importando "+i+" de "+list.length+"…");
-  var rel=f.webkitRelativePath||"";
-  return (rel?dirFor(rel):Promise.resolve(p)).then(function(par){return vadd(par,f,f.name)}).then(function(){ok++},function(){fail++}).then(next)}
+  var rel=f.webkitRelativePath||f._rel||"";
+  return (rel?dirFor(rel):Promise.resolve(p)).then(function(par){if(vimport.skip&&kids(par).some(function(n){return !n.d&&n.n===f.name&&n.s===f.size}))return;return vadd(par,f,f.name)}).then(function(){ok++},function(){fail++}).then(next)}
  return next()}
 var vp=Promise.resolve();
+function walk(h,pre,out,lim){var it=h.values();function step(){return it.next().then(function(r){if(r.done||out.length>=lim)return;var e=r.value;if(e.kind==="file")return e.getFile().then(function(f){f._rel=pre+e.name;out.push(f)},function(){}).then(step);if(e.name[0]!=="."&&e.name!=="Android")return walk(e,pre+e.name+"/",out,lim).then(step);return step()})}return step()}
+function linkDl(dest,done){dlg({title:"Baixar arquivo por link",text:"Cole o link direto de um .exe, .apk ou outro arquivo.",fields:[{label:"Link",value:"https://",max:600}],ok:"Baixar",check:function(v){return /^https?:\/\/\S+\.\S+/i.test(v[0].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var u=v[0].trim(),nm="arquivo";try{nm=decodeURIComponent(new URL(u).pathname.split("/").pop())||nm}catch(e){}toast("Baixando…");
+ fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){return vadd(dest,new File([bl],nm,{type:bl.type}),nm)}).then(function(){toast("Salvo em "+NODES[dest].n);if(done)done(dest)},function(){var a=document.createElement("a");a.href=u;a.download=nm;a.target="_blank";a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();toast("Esse site não deixa salvar aqui. Baixei direto no celular; use Importar para trazer para o PC.")})})}
+function runHtml(n){var key="run"+n.id;if(!APPS[key])APPS[key]={ico:I("globe"),nome:n.n.replace(/\.html?$/i,""),hid:1,wide:1,tall:1,x:30,y:14,build:function(b,w){b.style.cssText="padding:0;display:flex";vblob(n.id).then(function(bl){if(!bl){b.textContent="Não consegui abrir este aplicativo.";return}var u=URL.createObjectURL(new Blob([bl],{type:"text/html"}));b.innerHTML='<iframe title="Aplicativo" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation" allow="fullscreen; autoplay; clipboard-write" style="border:0;width:100%;height:100%;flex:1;background:#fff"></iframe>';b.firstChild.src=u;w.querySelector(".x").addEventListener("click",function(){setTimeout(function(){URL.revokeObjectURL(u)},500)})})}};openApp(key)}
+function openDesk(n){if(n.d)return openApp("exp",n.id);var nm=n.n;
+ if(/\.url$/i.test(nm))return vblob(n.id).then(function(bl){return bl.text()}).then(function(u){openApp("nav",u.trim())});
+ if(/\.html?$/i.test(nm))return runHtml(n);
+ if(kind(n)==="txt")return openApp("nota",n.id);openApp("vis",n.id)}
 
 /* ---------- apps ---------- */
 var APPS={
  exp:{ico:I("folder"),nome:"Explorador",wide:1,tall:1,x:30,y:14,build:function(b,w,go){
   b.style.cssText="display:flex;flex-direction:column;padding:10px";
-  b.innerHTML='<div class="xbox"><div class="xt"><button data-a="back" aria-label="Voltar" title="Voltar">'+I("back")+'</button><button data-a="up" aria-label="Subir uma pasta" title="Subir uma pasta">'+I("up")+'</button><div class="addr"></div><button data-a="dir" aria-label="Nova pasta" title="Nova pasta">'+I("nf")+'</button><button data-a="imp" aria-label="Importar arquivos do celular" title="Importar arquivos do celular">'+I("upl")+'</button><button data-a="impd" aria-label="Importar pasta do celular" title="Importar pasta do celular">'+I("upd")+'</button><button data-a="url" aria-label="Baixar arquivo por link" title="Baixar arquivo por link (.exe, .apk…)">'+I("pkg")+'</button></div><div class="exp"><nav></nav><div class="fl"></div></div><div class="xs"></div></div><input type="file" multiple class="vh" data-f="f" tabindex="-1"><input type="file" multiple webkitdirectory class="vh" data-f="d" tabindex="-1">';
+  b.innerHTML='<div class="xbox"><div class="xt"><button data-a="back" aria-label="Voltar" title="Voltar">'+I("back")+'</button><button data-a="up" aria-label="Subir uma pasta" title="Subir uma pasta">'+I("up")+'</button><div class="addr"></div><button data-a="dir" aria-label="Nova pasta" title="Nova pasta">'+I("nf")+'</button><button data-a="imp" aria-label="Importar arquivos do celular" title="Importar arquivos do celular">'+I("upl")+'</button><button data-a="impd" aria-label="Importar pasta do celular" title="Importar pasta do celular">'+I("upd")+'</button><button data-a="sync" aria-label="Acessar arquivos do celular" title="Acessar arquivos do celular">'+I("phone")+'</button><button data-a="url" aria-label="Baixar arquivo por link" title="Baixar arquivo por link (.exe, .apk…)">'+I("pkg")+'</button></div><div class="exp"><nav></nav><div class="fl"></div></div><div class="xs"></div></div><input type="file" multiple class="vh" data-f="f" tabindex="-1"><input type="file" multiple webkitdirectory class="vh" data-f="d" tabindex="-1">';
   var box=b.querySelector(".xbox"),nav=b.querySelector("nav"),fl=b.querySelector(".fl"),ad=b.querySelector(".addr"),xs=b.querySelector(".xs"),
    bt={};[].forEach.call(b.querySelectorAll(".xt button"),function(x){bt[x.dataset.a]=x});
   var cur="root",hist=[],hp=-1,busy=false;
@@ -475,7 +495,7 @@ var APPS={
   function target(){return cur==="root"||cur==="trash"?"dl":cur}
   function go2(id,push){if(id!=="root"&&!NODES[id])id="root";if(push){hist=hist.slice(0,hp+1);if(hist[hp]!==id){hist.push(id);hp=hist.length-1}}cur=id;show()}
   function say(t){xs.firstChild&&(xs.firstChild.textContent=t)}
-  function show(){
+  function show(){deskIcons();
    var items=cur==="root"?[NODES.c,NODES.d].filter(Boolean):kids(cur);
    ad.textContent="Este Computador"+(cur==="root"?"":" › "+(cur==="trash"?"Lixeira":vpath(cur).join(" › ")));ad.scrollLeft=ad.scrollWidth;
    [].forEach.call(nav.querySelectorAll("button"),function(q){q.className=q.dataset.k===cur?"on":""});
@@ -492,7 +512,7 @@ var APPS={
    r.firstChild.onclick=function(){openN(n)};
    var m=r.querySelector(".fm");if(m)m.onclick=function(e){e.stopPropagation();acts(r,n)};
    fl.appendChild(r)}
-  function openN(n){if(n.d)go2(n.id,true);else if(kind(n)==="txt")openApp("nota",n.id);else openApp("vis",n.id)}
+  function openN(n){if(!n.d&&/\.(html?|url)$/i.test(n.n))return openDesk(n);if(n.d)go2(n.id,true);else if(kind(n)==="txt")openApp("nota",n.id);else openApp("vis",n.id)}
   function acts(r,n){var nx=r.nextSibling;if(nx&&nx.className==="fa"){nx.remove();return}
    [].forEach.call(fl.querySelectorAll(".fa"),function(x){x.remove()});
    var a=document.createElement("div");a.className="fa";
@@ -511,14 +531,16 @@ var APPS={
     if(cur==="root"||cur==="trash")go2(dest,true);else show()});inp.value=""}
   var fi=b.querySelector('[data-f="f"]'),di=b.querySelector('[data-f="d"]');
   fi.onchange=function(){doImport(fi)};di.onchange=function(){doImport(di)};
-  bt.url.onclick=function(){dlg({title:"Baixar arquivo por link",text:"Cole o link direto de um .exe, .apk ou outro arquivo.",fields:[{label:"Link",value:"https://",max:600}],ok:"Baixar",check:function(v){return /^https?:\/\/\S+\.\S+/i.test(v[0].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var u=v[0].trim(),dest=target(),nm="arquivo";try{nm=decodeURIComponent(new URL(u).pathname.split("/").pop())||nm}catch(e){}toast("Baixando…");
-   fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){bl.name=nm;return vadd(dest,new File([bl],nm,{type:bl.type}),nm)}).then(function(){toast("Salvo em "+NODES[dest].n);if(cur===dest)show();else go2(dest,true)},function(){var a=document.createElement("a");a.href=u;a.download=nm;a.target="_blank";a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();toast("Esse site não deixa salvar aqui. Baixei direto no celular; use Importar para trazer para o PC.")})})};
+  bt.url.onclick=function(){linkDl(target(),function(d){if(cur===d)show();else go2(d,true)})};
+  function syncPhone(){if(window.showDirectoryPicker){showDirectoryPicker({mode:"read"}).then(function(h){var out=[];xs.firstChild.textContent="Lendo "+h.name+"…";return walk(h,h.name+"/",out,4000).then(function(){vimport.skip=true;return vimport(out,"d",function(t){xs.firstChild.textContent=t})}).then(function(r){vimport.skip=false;toast(r.ok+" arquivo(s) trazido(s) do celular"+(r.fail?" ("+r.fail+" falharam)":""));go2("d",true)},function(){vimport.skip=false;toast("Não consegui ler essa pasta.")})},function(){})}else{go2("d",true);di.click()}}
+  bt.sync.onclick=syncPhone;
   bt.imp.onclick=function(){fi.click()};bt.impd.onclick=function(){di.click()};
   bt.back.onclick=function(){if(hp>0){hp--;cur=hist[hp];show()}};
   bt.up.onclick=function(){var n=NODES[cur];go2(!n||n.p==="root"||n.p==="none"||!NODES[n.p]?"root":n.p,true)};
   bt.dir.onclick=function(){dlg({title:"Nova pasta",fields:[{label:"Nome da pasta",value:"Nova pasta",max:60}],ok:"Criar",check:function(v){return !v[0].trim()?"Digite um nome.":/[\\\/:*?"<>|]/.test(v[0])?"Nome inválido.":""}}).then(function(v){if(v)vmk(cur,v[0].trim()).then(show)})};
   w._go=function(arg){vp.then(function(){go2(ALIAS[arg]||arg,true)})};
-  if(!go)vp.then(function(){go2("root",true)})}},
+  if(!go)vp.then(function(){go2("root",true)});
+  if(!CFG.syncAsked){CFG.syncAsked=1;save();setTimeout(function(){dlg({title:"Trazer os arquivos do celular?",text:"Dê a permissão e escolha uma pasta. O que estiver nela aparece em Celular (D:). Para repetir depois, use o botão do celular na barra do Explorador.",ok:"Permitir e escolher"}).then(function(v){if(v)syncPhone()})},500)}}},
  vis:{ico:I("img"),nome:"Visualizador",hid:1,wide:1,tall:1,x:50,y:20,build:function(b,w){
   b.style.cssText="display:flex;flex-direction:column;padding:10px";
   var url=null,cur=null;
@@ -563,7 +585,7 @@ var APPS={
   var fr=b.querySelector("iframe"),home=b.querySelector(".bh"),inp=b.querySelector(".ba input"),sinp=b.querySelector(".sf input"),bn=b.querySelector(".bn"),bnt=bn.firstChild,off2=b.querySelector(".off2"),
    hist=[],hp=-1,cur="",tmr,bt={};[].forEach.call(b.querySelectorAll(".bt button"),function(x){bt[x.dataset.a]=x});
   var BLK="google youtube youtu facebook instagram twitter github bing duckduckgo amazon linkedin tiktok netflix whatsapp spotify mercadolivre reddit discord twitch pinterest live microsoft apple paypal roblox gmail outlook".split(" ");
-  function blocked(u){try{var h=new URL(u).hostname.toLowerCase();if(h==="x.com"||h==="www.x.com")return true;return h.split(".").slice(0,-1).some(function(t){return BLK.indexOf(t)>-1})}catch(e){return false}}
+  function blocked(u){try{var h=new URL(u).hostname.toLowerCase();if(/\.github\.io$/.test(h))return false;if(h==="x.com"||h==="www.x.com")return true;return h.split(".").slice(0,-1).some(function(t){return BLK.indexOf(t)>-1})}catch(e){return false}}
   function ext(u,msg){try{window.open(u,"_blank","noopener")}catch(e){}toast(msg||"Aberto no Chrome.")}
   function toUrl(t){if(/^https?:\/\//i.test(t))return t;if(/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?([\/?#]\S*)?$/i.test(t))return "http://"+t;if(/^[^\s\/?#]+\.[a-z]{2,}(:\d+)?([\/?#]\S*)?$/i.test(t))return "https://"+t;return null}
   function upd(){bt.b.disabled=hp<=0;bt.f.disabled=hp>=hist.length-1}
@@ -593,7 +615,7 @@ var APPS={
   k.forEach(function(c){var x=document.createElement("button");x.textContent=c==="*"?"×":c==="/"?"÷":c;if("/*-+".indexOf(c)>-1)x.className="op";x.onclick=function(){if(c==="C")s="";else s+=c;sc.textContent=s||"0"};g.appendChild(x)});
   var e=document.createElement("button");e.textContent="=";e.className="eq";e.style.gridColumn="1/-1";e.onclick=function(){if(/^[0-9+\-*\/.() ]+$/.test(s)){try{s=String(+(Function('"use strict";return ('+s+')')()).toFixed(8))}catch(x){s=""}}sc.textContent=s||"Erro"};g.appendChild(e)}},
  cfg:{ico:I("gear"),nome:"Configurações",x:90,y:16,build:function(b){
-  b.innerHTML='<div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
+  b.innerHTML='<div class="sec">Tela</div><div class="row"><span>Tamanho da tela <b id="uil"></b></span><input id="uis" type="range" min="1" max="2" step="0.05" aria-label="Tamanho da tela"></div><div class="row"><span>Modo RGB</span><input id="rgbT" type="checkbox" aria-label="Modo RGB"></div><div class="sec">Conta</div><div class="row"><span><b id="cu"></b><br><span class="muted small" id="cs"></span></span><span><button class="btn" id="cn">Nome</button> <button class="btn" id="cp">Senha</button></span></div><div class="sec">Papel de parede</div><div class="walls"><button class="w0" data-m="bloom">Bloom (parado)</button><button class="w1" data-m="aurora">Aurora</button><button class="w2" data-m="matrix">Código</button><button class="w3" data-m="stars">Estrelas</button></div>'+
   '<label class="btn" style="display:block;text-align:center"><input id="wpf" class="vh" type="file" accept="image/*,video/*">Usar foto ou vídeo do celular</label>'+
   '<div class="muted small" style="margin-top:4px">A foto fica salva. O vídeo ou GIF toca até você fechar o app.</div>'+'<div class="row"><span>Som do vídeo</span><input id="vsd" type="checkbox" aria-label="Som do vídeo"></div>'+'<div class="row"><span>Cores do papel de parede</span><input id="vcl" type="checkbox" aria-label="Usar as cores do papel de parede"></div>'+
   '<div class="row"><span>Escurecer</span><input id="dim2" type="range" min="0" max="80" aria-label="Escurecer papel de parede"></div>'+
@@ -617,6 +639,7 @@ var APPS={
   b.querySelectorAll(".walls button").forEach(function(x){x.onclick=function(){setMode(x.dataset.m)}});
   b.querySelectorAll(".seg").forEach(function(g){g.querySelectorAll("button").forEach(function(x){x.onclick=function(){CFG[g.dataset.k]=x.dataset.v;apply();save();mark()}})});
   var d2=b.querySelector("#dim2"),sp=b.querySelector("#spd"),bl=b.querySelector("#blr"),fp=b.querySelector("#fpsT");
+  var us=b.querySelector("#uis"),ul=b.querySelector("#uil"),rg=b.querySelector("#rgbT");us.value=CFG.ui;ul.textContent=Math.round(CFG.ui*100)+"%";us.oninput=function(){ul.textContent=Math.round(us.value*100)+"%"};us.onchange=function(){setUi(+us.value);save()};rg.checked=!!CFG.rgb;rg.onchange=function(){CFG.rgb=rg.checked;apply();save()};
   var vs=b.querySelector("#vsd"),vc=b.querySelector("#vcl");vs.checked=!!CFG.vsound;vc.checked=!!CFG.vcol;vs.onchange=function(){CFG.vsound=vs.checked;vEl.muted=!CFG.vsound;if(wvid===vEl)vEl.play().catch(function(){});save();toast(vs.checked?"Som do vídeo ligado.":"Som do vídeo desligado.")};vc.onchange=function(){CFG.vcol=vc.checked;if(vc.checked)vcolor();else{AUTO=null;apply()}save()};
   d2.value=CFG.dim;sp.value=speed;bl.checked=CFG.blur;fp.checked=showFps;
   d2.oninput=function(){CFG.dim=+d2.value;apply();save()};sp.oninput=function(){speed=+sp.value;save()};
@@ -630,7 +653,7 @@ var APPS={
      return has?hpw(v[0],ACC.s).then(function(h){return h===ACC.h?"":"Senha atual incorreta."}):""}}).then(function(v){if(!v)return;setPw(v[o],v[o+2]).then(function(){acct();toast(v[o]?"Senha salva.":(has?"Senha removida.":"Nenhuma senha definida."))})})};
   b.querySelector("#wpf").onchange=function(e){var f=e.target.files[0];e.target.value="";if(f)wallFile(f,null,null,true)};
   b.querySelector("#rst").onclick=function(){try{localStorage.removeItem("pcv");localStorage.removeItem("pcvwp")}catch(x){}
-   CFG=DEF();if(ACC)CFG.name=ACC.u;wimg=null;if(wvid)stopVid();mode="bloom";speed=1;showFps=true;dirty=true;apply();APPS.cfg.build(b)};
+   CFG=DEF();if(ACC)CFG.name=ACC.u;wimg=null;if(wvid)stopVid();mode="bloom";speed=1;showFps=true;dirty=true;apply();setUi(CFG.ui);APPS.cfg.build(b)};
   mark()}},
  paint:{ico:I("paint"),nome:"Paint",x:60,y:30,build:function(b){
   b.innerHTML='<canvas class="pcv" width="360" height="240"></canvas><div class="row"><span class="sw" id="pcs"></span></div><div class="row"><span>Pincel</span><input type="range" id="pz" min="1" max="30" value="6" aria-label="Tamanho do pincel"></div><div class="row"><button class="btn" id="pcl">Limpar</button><button class="btn" id="psv">Salvar em Imagens</button><button class="btn" id="pwp">Usar como papel de parede</button></div>';
@@ -706,10 +729,24 @@ function tbar(){
   box.appendChild(b)})}
 
 /* ---------- ícones, iniciar ---------- */
-var D=[[I("pc"),"Este Computador",function(){openApp("exp","Este Computador")}],[I("trash"),"Lixeira",function(){openApp("exp","Lixeira")}],[I("globe"),"Navegador",function(){openApp("nav")}],[I("note"),"Bloco de notas",function(){openApp("nota")}],[I("gear"),"Configurações",function(){openApp("cfg")}]];
+var D=[[I("pc"),"Este Computador",function(){openApp("exp","Este Computador")}],[I("trash"),"Lixeira",function(){openApp("exp","Lixeira")}],[I("globe"),"Navegador",function(){openApp("nav")}],[I("note"),"Bloco de notas",function(){openApp("nota")}],[I("gear"),"Configurações",function(){openApp("cfg")}],[I("pkg"),"Adicionar app",function(){addMenu()}]];
 D.forEach(function(d){var b=document.createElement("button");b.className="icon";b.innerHTML='<span class="ic">'+d[0]+'</span>'+d[1];
  b.onclick=function(){$$(".icon").forEach(function(i){i.classList.remove("sel")});b.classList.add("sel")};b.ondblclick=d[2];b.onkeydown=function(e){if(e.key==="Enter")d[2]()};
  var tp=0;b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")d[2]()});$("#icons").appendChild(b)});
+function deskIcons(){var box=$("#icons");[].forEach.call(box.querySelectorAll(".icon[data-n]"),function(x){x.remove()});if(!NODES.desk)return;
+ kids("desk").forEach(function(n){var k=kind(n),ic=n.d?I("folder"):/\.(html?|url)$/i.test(n.n)?I("globe"):I({img:"img",vid:"vid",mus:"mus",txt:"doc",file:"pkg"}[k]||"pkg"),b=document.createElement("button");b.className="icon";b.dataset.n=n.id;
+  b.innerHTML='<span class="ic">'+ic+'</span>'+esc(n.n.replace(/\.(html?|url)$/i,""));var lt,did=false;
+  function go(){if(did){did=false;return}openDesk(n)}
+  b.onclick=function(){$$(".icon").forEach(function(i){i.classList.remove("sel")});b.classList.add("sel")};b.ondblclick=go;b.onkeydown=function(e){if(e.key==="Enter")go()};
+  function ask(){did=true;dlg({title:n.n,text:"Tirar da área de trabalho? Ele vai para a Lixeira.",ok:"Mover para a Lixeira"}).then(function(v){if(v)vtrash(n.id).then(deskIcons)})}
+  b.addEventListener("pointerdown",function(){did=false;clearTimeout(lt);lt=setTimeout(ask,700)});["pointerup","pointercancel","pointermove"].forEach(function(ev){b.addEventListener(ev,function(){clearTimeout(lt)})});
+  b.addEventListener("pointerup",function(e){if(e.pointerType==="touch")go()});b.oncontextmenu=function(e){e.preventDefault();ask()};box.appendChild(b)})}
+function addMenu(){var d=$("#dlg"),c=d.firstChild;c.innerHTML='<h3>Adicionar aplicativo</h3><p>Escolha de onde vem. Ele aparece na área de trabalho.</p><div class="btns" style="flex-direction:column;align-items:stretch;gap:8px"><button type="button" class="btn pri" data-k="f">Arquivo do celular (.html, .apk, .exe…)</button><button type="button" class="btn" data-k="u">Atalho de site</button><button type="button" class="btn" data-k="l">Baixar por link</button><button type="button" class="btn" data-k="c">Cancelar</button></div>';d.classList.add("on");
+ function close(){d.classList.remove("on")}
+ c.querySelector('[data-k="c"]').onclick=close;
+ c.querySelector('[data-k="f"]').onclick=function(){close();var i=document.createElement("input");i.type="file";i.multiple=true;i.onchange=function(){if(!i.files.length)return;vp.then(function(){return vimport(i.files,"desk",function(t){toast(t)})}).then(function(r){toast(r.ok+" item(ns) na área de trabalho"+(r.fail?" ("+r.fail+" falharam)":""));deskIcons()})};i.click()};
+ c.querySelector('[data-k="l"]').onclick=function(){close();linkDl("desk",deskIcons)};
+ c.querySelector('[data-k="u"]').onclick=function(){close();dlg({title:"Atalho de site",fields:[{label:"Nome",value:"",max:30},{label:"Link do site ou jogo",value:"https://",max:600}],ok:"Criar atalho",check:function(v){return !v[0].trim()?"Digite um nome.":/[\\\/:*?"<>|]/.test(v[0])?"Nome inválido.":/^https?:\/\/\S+\.\S+/i.test(v[1].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var nm=v[0].trim()+".url";vadd("desk",new File([v[1].trim()],nm,{type:"text/plain"}),nm).then(function(){deskIcons();toast("Atalho criado.")})})}}
 function pins(q){var p=$("#pins");p.innerHTML="";Object.keys(APPS).filter(function(k){return !APPS[k].hid&&APPS[k].nome.toLowerCase().indexOf(q)>-1}).forEach(function(k){var b=document.createElement("button");b.innerHTML='<span class="e">'+APPS[k].ico+'</span>'+APPS[k].nome;b.onclick=function(){openApp(k)};p.appendChild(b)})}
 pins("");$("#sq").oninput=function(e){pins(e.target.value.toLowerCase())};
 $$(".rec button").forEach(function(b){b.onclick=function(){openApp("exp",b.dataset.f)}});
@@ -784,7 +821,7 @@ off.onclick=function(){if(/ligar/.test($("#ot").textContent)){off.classList.remo
 function tick(){var d=new Date();$("#tm").textContent=d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});$("#dd").textContent=d.toLocaleDateString("pt-BR");
  $("#lk").textContent=$("#tm").textContent;$$(".pt").forEach(function(e){e.textContent=$("#tm").textContent});$("#ld").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})}
 if(ACC&&ACC.u)CFG.name=ACC.u;
-vp=vinit();
+vp=vinit();vp.then(deskIcons);
 if(!ACC){var su=$("#setup");su.classList.add("on");if(CFG.name&&CFG.name!=="Usuário")su.querySelector("[name=u]").value=CFG.name;setTimeout(function(){su.querySelector("[name=u]").focus()},150)}
 tick();setInterval(tick,10000);tbar();apply();
 if(CFG.mode==="custom"&&CFG.wpf){vp.then(function(){return vblob(CFG.wpf)}).then(function(bl){if(bl)wallFile(bl,CFG.wpf,NODES[CFG.wpf]&&NODES[CFG.wpf].n)},function(){})}
