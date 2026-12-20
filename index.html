@@ -535,7 +535,37 @@ var vp=Promise.resolve();
 function walk(h,pre,out,lim){var it=h.values();function step(){return it.next().then(function(r){if(r.done||out.length>=lim)return;var e=r.value;if(e.kind==="file")return e.getFile().then(function(f){f._rel=pre+e.name;out.push(f)},function(){}).then(step);if(e.name[0]!=="."&&e.name!=="Android")return walk(e,pre+e.name+"/",out,lim).then(step);return step()})}return step()}
 function linkDl(dest,done){dlg({title:"Baixar arquivo por link",text:"Cole o link direto de um .exe, .apk ou outro arquivo.",fields:[{label:"Link",value:"https://",max:600}],ok:"Baixar",check:function(v){return /^https?:\/\/\S+\.\S+/i.test(v[0].trim())?"":"Cole um link que comece com https://"}}).then(function(v){if(!v)return;var u=v[0].trim(),nm="arquivo";try{nm=decodeURIComponent(new URL(u).pathname.split("/").pop())||nm}catch(e){}toast("Baixando…");
  fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(bl){return vadd(dest,new File([bl],nm,{type:bl.type}),nm)}).then(function(){toast("Salvo em "+NODES[dest].n);if(done)done(dest)},function(){var a=document.createElement("a");a.href=u;a.download=nm;a.target="_blank";a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();toast("Esse site não deixa salvar aqui. Baixei direto no celular; use Importar para trazer para o PC.")})})}
-function runHtml(n){var key="run"+n.id;if(!APPS[key])APPS[key]={ico:gico(n),nome:n.n.replace(/\.html?$/i,""),hid:1,wide:1,tall:1,x:30,y:14,build:function(b,w){b.style.cssText="padding:0;display:flex";vblob(n.id).then(function(bl){if(!bl){b.textContent="Não consegui abrir este aplicativo.";return}var u=URL.createObjectURL(new Blob([bl],{type:"text/html"}));b.innerHTML='<iframe title="Aplicativo" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation" allow="fullscreen; autoplay; clipboard-write" style="border:0;width:100%;height:100%;flex:1;background:#fff"></iframe>';b.firstChild.src=u;w.querySelector(".x").addEventListener("click",function(){setTimeout(function(){URL.revokeObjectURL(u)},500)})})}};APPS[key].ico=gico(n);openApp(key)}
+/* ---------- abrir página HTML com a pasta dela (imagens, scripts, css…) ---------- */
+var VMIME={html:"text/html",htm:"text/html",js:"text/javascript",mjs:"text/javascript",css:"text/css",json:"application/json",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",svg:"image/svg+xml",ico:"image/x-icon",mp3:"audio/mpeg",ogg:"audio/ogg",wav:"audio/wav",mp4:"video/mp4",webm:"video/webm",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",wasm:"application/wasm",txt:"text/plain",xml:"text/xml"};
+function vmime(nm){return VMIME[(nm.split(".").pop()||"").toLowerCase()]||""}
+function vrel(u,dir){if(!u)return null;u=String(u).trim();if(!u||/^([a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u))return null;u=u.split("#")[0].split("?")[0];try{u=decodeURIComponent(u)}catch(e){}var o=[];(u.charAt(0)==="/"?u:dir+u).split("/").forEach(function(s){if(s===""||s===".")return;if(s==="..")o.pop();else o.push(s)});return o.join("/")}
+function vcss(t,dir,get){return String(t||"").replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,function(m,q,u){var p=vrel(u,dir),x=p&&get(p);return x?'url("'+x+'")':m}).replace(/@import\s+(['"])([^'"]+)\1/g,function(m,q,u){var p=vrel(u,dir),x=p&&get(p);return x?'@import "'+x+'"':m})}
+var VSHIM='(function(){var M=__M__;function res(u){try{u=String(u);if(/^([a-z][a-z0-9+.-]*:|\\/\\/)/i.test(u))return null;u=u.split("#")[0].split("?")[0];try{u=decodeURIComponent(u)}catch(e){}var o=[];u.split("/").forEach(function(s){if(s===""||s===".")return;if(s==="..")o.pop();else o.push(s)});return M[o.join("/")]||null}catch(e){return null}}var F=window.fetch;if(F)window.fetch=function(i,o){var r=res(i&&i.url?i.url:i);return F.call(this,r||i,o)};var X=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var a=[].slice.call(arguments),r=res(u);if(r)a[1]=r;return X.apply(this,a)};[["HTMLImageElement","src"],["HTMLScriptElement","src"],["HTMLMediaElement","src"],["HTMLSourceElement","src"],["HTMLLinkElement","href"],["HTMLIFrameElement","src"]].forEach(function(p){var P=window[p[0]]&&window[p[0]].prototype,d=P&&Object.getOwnPropertyDescriptor(P,p[1]);if(d&&d.set)Object.defineProperty(P,p[1],{get:d.get,set:function(v){var r=res(v);d.set.call(this,r||v)},configurable:true})});var SA=Element.prototype.setAttribute;Element.prototype.setAttribute=function(k,v){if((k==="src"||k==="href"||k==="poster")&&typeof v==="string"){var r=res(v);if(r)v=r}return SA.call(this,k,v)};var A=window.Audio;window.Audio=function(u){var a=new A();if(u)a.src=u;return a};window.Audio.prototype=A.prototype;var W=window.Worker;if(W)window.Worker=function(u,o){return new W(res(u)||u,o)}})();';
+function vfsPrepare(n){var files=[],urls=[];(function sub(par,pre){kids(par).forEach(function(k){if(k.d)sub(k.id,pre+k.n+"/");else files.push({rel:pre+k.n,n:k})})})(n.p,"");
+ var tot=files.reduce(function(a,f){return a+(f.n.s||0)},0),big=files.length>600||tot>419430400,byRel={};files.forEach(function(f){byRel[f.rel]=f});
+ function mk(bl){var u=URL.createObjectURL(bl);urls.push(u);return u}
+ function loadList(list){var i=0;function w(){var f=list[i++];if(!f)return Promise.resolve();return vblob(f.n.id).then(function(bl){if(bl)f.bl=bl.slice(0,bl.size,vmime(f.rel)||bl.type||"")},function(){}).then(w)}return Promise.all([w(),w(),w(),w(),w(),w()])}
+ return vblob(n.id).then(function(hb){if(!hb)return null;return hb.text().then(function(txt){
+  var doc=new DOMParser().parseFromString(txt,"text/html"),refs={},ATT=["src","href","poster","data-src"],SEL="[src],[href],[poster],[data-src]";
+  function eachRef(fn){[].forEach.call(doc.querySelectorAll(SEL),function(el){if(el.tagName==="A")return;ATT.forEach(function(a){var v=el.getAttribute(a);if(v)fn(el,a,v)})})}
+  eachRef(function(el,a,v){var p=vrel(v,"");if(p&&byRel[p])refs[p]=1});
+  [].forEach.call(doc.querySelectorAll("style"),function(st){vcss(st.textContent,"",function(p){if(byRel[p])refs[p]=1;return null})});
+  [].forEach.call(doc.querySelectorAll("[style]"),function(el){vcss(el.getAttribute("style"),"",function(p){if(byRel[p])refs[p]=1;return null})});
+  var css;
+  return loadList(big?files.filter(function(f){return refs[f.rel]}):files).then(function(){
+   css=files.filter(function(f){return f.bl&&/\.css$/i.test(f.rel)});
+   return Promise.all(css.map(function(f){return f.bl.text().then(function(t){f.txt=t})}))}).then(function(){
+   if(!big)return;var extra=[];css.forEach(function(f){var d=f.rel.replace(/[^\/]*$/,"");vcss(f.txt,d,function(p){var g=byRel[p];if(g&&!g.bl&&extra.indexOf(g)<0)extra.push(g);return null})});return loadList(extra)}).then(function(){
+   var M={};files.forEach(function(f){if(f.bl&&!/\.css$/i.test(f.rel)){f.url=mk(f.bl);M[f.rel]=f.url}});
+   css.forEach(function(f){var d=f.rel.replace(/[^\/]*$/,"");f.url=mk(new Blob([vcss(f.txt,d,function(p){return M[p]||null})],{type:"text/css"}));M[f.rel]=f.url});
+   var get=function(p){return M[p]||null};
+   eachRef(function(el,a,v){var p=vrel(v,""),x=p&&M[p];if(x){el.setAttribute(a,x);el.removeAttribute("integrity");el.removeAttribute("crossorigin")}});
+   [].forEach.call(doc.querySelectorAll("style"),function(st){st.textContent=vcss(st.textContent,"",get)});
+   [].forEach.call(doc.querySelectorAll("[style]"),function(el){el.setAttribute("style",vcss(el.getAttribute("style"),"",get))});
+   var sc=doc.createElement("script"),js=JSON.stringify(M).replace(/<\//g,"<\\/");sc.textContent=VSHIM.replace("__M__",function(){return js});doc.head.insertBefore(sc,doc.head.firstChild);
+   var html=(doc.doctype?"<!DOCTYPE html>":"")+doc.documentElement.outerHTML;
+   return {url:mk(new Blob([html],{type:"text/html"})),rev:function(){urls.forEach(function(x){try{URL.revokeObjectURL(x)}catch(e){}})}}})})})}
+function runHtml(n){var key="run"+n.id;if(!APPS[key])APPS[key]={ico:gico(n),nome:n.n.replace(/\.html?$/i,""),hid:1,wide:1,tall:1,x:30,y:14,build:function(b,w){b.style.cssText="padding:0;display:flex";b.textContent="Carregando…";vfsPrepare(n).then(function(r){if(!r){b.textContent="Não consegui abrir este aplicativo.";return}var u=r.url;b.innerHTML='<iframe title="Aplicativo" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads allow-pointer-lock allow-presentation" allow="fullscreen; autoplay; clipboard-write" style="border:0;width:100%;height:100%;flex:1;background:#fff"></iframe>';b.firstChild.src=u;w.querySelector(".x").addEventListener("click",function(){setTimeout(function(){URL.revokeObjectURL(u);r.rev()},500)})},function(){b.textContent="Não consegui abrir este aplicativo."})}};APPS[key].ico=gico(n);openApp(key)}
 function openDesk(n){if(n.d)return openApp("exp",n.id);var nm=n.n;
  if(/\.url$/i.test(nm))return vblob(n.id).then(function(bl){return bl.text()}).then(function(u){openApp("nav",u.trim())});
  if(/\.html?$/i.test(nm))return runHtml(n);
@@ -624,7 +654,7 @@ var APPS={
      '<div style="text-align:center;padding:14px"><div style="font-size:64px">'+I("pkg")+'</div><div style="margin:8px 0">'+esc(n.n)+'</div><div class="muted small">'+fsz(n.s||0)+(n.t?" · "+esc(n.t):"")+'</div><div class="muted small" style="margin-top:8px">'+(/\.apk$/i.test(n.n)?"Arquivo APK: toque em Baixar e abra o arquivo baixado para instalar no Android.":/\.exe$/i.test(n.n)?"Arquivo EXE: fica guardado e dá para baixar, mas o celular não executa programas do Windows.":"Este tipo de arquivo não abre aqui. Toque em Baixar para abrir em outro app.")+'</div></div>';
     var ss=kids(n.p).filter(function(x){return kind(x)===k}),ix=ss.map(function(x){return x.id}).indexOf(n.id);
     b.innerHTML='<div class="vv"><div class="stage">'+media+'</div><div class="acts">'+(ss.length>1?'<button class="btn" data-a="p">‹ Anterior</button><button class="btn" data-a="n">Próximo ›</button>':'')+(k==="img"||k==="vid"?'<button class="btn" data-a="w">Usar de papel de parede</button>':'')+'<button class="btn" data-a="d">Baixar</button></div></div>';
-    var el=b.querySelector("video,img");
+    var el=b.querySelector("video,img");var me=b.querySelector("video,audio");if(me&&ss.length>1)me.onended=function(){render(ss[(ix+1)%ss.length].id)};
     if(el)el.onerror=function(){b.querySelector(".stage").innerHTML='<div class="muted" style="padding:16px;text-align:center">Não consegui abrir este arquivo neste aparelho. Toque em Baixar para abrir em outro app.</div>'};
     [].forEach.call(b.querySelectorAll(".acts button"),function(x){x.onclick=function(){var a=x.dataset.a;
      if(a==="p"&&ss.length)render(ss[(ix-1+ss.length)%ss.length].id);
@@ -681,6 +711,18 @@ var APPS={
   b.querySelector('[data-a="c"]').onclick=function(){bn.classList.remove("on")};
   w._go=function(u){if(u&&/^https?:/.test(u))open(u)};
   goHome()}},
+ rel:{ico:I("clock"),nome:"Relógio",x:100,y:40,build:function(b,w){
+  b.innerHTML='<div style="text-align:center;padding:10px"><div id="rh" style="font-size:2.6em;font-weight:700"></div><div id="rd" class="muted"></div><div class="sec">Cronômetro</div><div id="cr" style="font-size:2em;font-variant-numeric:tabular-nums">00:00.0</div><div><button class="btn pri" id="c1">Iniciar</button> <button class="btn" id="c2">Zerar</button></div><div class="sec">Temporizador</div><div><input id="tm" type="number" min="1" max="999" value="5" style="width:70px" aria-label="Minutos"> min <button class="btn pri" id="t1">Começar</button></div><div id="tr" style="font-size:1.6em;font-variant-numeric:tabular-nums;min-height:1.4em"></div></div>';
+  var q=function(x){return b.querySelector(x)},t0=0,acc=0,run=0,end=0;
+  function p2(n){return (n<10?"0":"")+n}
+  function beep(){try{if(navigator.vibrate)navigator.vibrate([300,150,300,150,300]);var a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();setTimeout(function(){o.stop();a.close()},700)}catch(e){}toast("Temporizador terminou!")}
+  function tick(){var d=new Date();q("#rh").textContent=p2(d.getHours())+":"+p2(d.getMinutes())+":"+p2(d.getSeconds());q("#rd").textContent=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+   var e=acc+(run?Date.now()-t0:0);q("#cr").textContent=p2(Math.floor(e/60000))+":"+p2(Math.floor(e/1000)%60)+"."+Math.floor(e/100)%10;
+   if(end){var r=end-Date.now();if(r<=0){end=0;q("#tr").textContent="Acabou!";q("#t1").textContent="Começar";beep()}else q("#tr").textContent=p2(Math.floor(r/60000))+":"+p2(Math.floor(r/1000)%60)}}
+  q("#c1").onclick=function(){if(run){acc+=Date.now()-t0;run=0;this.textContent="Continuar"}else{t0=Date.now();run=1;this.textContent="Pausar"}};
+  q("#c2").onclick=function(){acc=0;run=0;q("#c1").textContent="Iniciar"};
+  q("#t1").onclick=function(){if(end){end=0;q("#tr").textContent="";this.textContent="Começar"}else{var m=+q("#tm").value;if(m>0){end=Date.now()+m*60000;this.textContent="Parar"}}};
+  var iv=setInterval(tick,100);tick();w.querySelector(".x").addEventListener("click",function(){clearInterval(iv)})}},
  calc:{ico:I("calc"),nome:"Calculadora",x:110,y:40,build:function(b){
   var s="",k="7,8,9,/,4,5,6,*,1,2,3,-,0,.,C,+".split(",");b.innerHTML='<div class="calc"><div class="scr">0</div></div>';var g=b.firstChild,sc=g.firstChild;
   k.forEach(function(c){var x=document.createElement("button");x.textContent=c==="*"?"×":c==="/"?"÷":c;if("/*-+".indexOf(c)>-1)x.className="op";x.onclick=function(){if(c==="C")s="";else s+=c;sc.textContent=s||"0"};g.appendChild(x)});
@@ -823,7 +865,7 @@ var APPS={
   var out=b.querySelector(".out"),inp=b.querySelector("input");
   function say(t){var d=document.createElement("div");d.textContent=t;out.appendChild(d);b.scrollTop=b.scrollHeight}
   say("Meu PC Virtual 1.0. Digite ajuda.");
-  var NM={explorador:"exp",navegador:"nav",notas:"nota",calculadora:"calc",paint:"paint",terminal:"term",tarefas:"task",config:"cfg"};
+  var NM={explorador:"exp",navegador:"nav",notas:"nota",calculadora:"calc",relogio:"rel",paint:"paint",terminal:"term",tarefas:"task",config:"cfg"};
   var CMD={
    ajuda:function(){say("ajuda, apps, abrir <app>, data, eco <texto>, limpar, neofetch, wallpaper <bloom|aurora|matrix|stars>, tema <claro|escuro>, cor <#hex>")},
    apps:function(){say(Object.keys(NM).join(", "))},
